@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 from invoiceiq.embeddings import Embedder
-from invoiceiq.risk.model import HistRecord, InMemoryHistory, compute_features, fingerprint
+from invoiceiq.risk.model import HistRecord, InMemoryHistory, compute_features, duplicate_of, fingerprint
 from invoiceiq.schemas import Vendor
 from synth.generator import FRAUD_TYPES, World
 
@@ -35,6 +35,7 @@ def build_rows(world: World, embedder: Embedder):
         rows.append(feats)
         labels.append(int(bool(set(c.injected) & FRAUD_TYPES)))
         meta.append({"case_id": c.case_id, "injected": c.injected, "near": near.invoice_id if near else None,
-                     "duplicate_of": c.duplicate_of})
+                     "duplicate_of": c.duplicate_of, "dup_rule": duplicate_of(near, v, feats, h["total"]),
+                     "dup_rule_no_gap": duplicate_of(near, v, feats, h["total"], max_days=1e9), "scenario": c.scenario})
         hist.add(HistRecord(c.case_id, c.vendor_id, h["vendor_name"], h["invoice_number"], h["invoice_date"], h["total"], h["iban"], emb))
     return rows, labels, meta

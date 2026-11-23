@@ -117,6 +117,7 @@ class InvoiceCase:
     doc_type: str = "invoice"
     vendor_address: str = ""
     notes: list[str] = field(default_factory=list)
+    scenario: str = ""             # e.g. "recurring" = legit repeat of an earlier invoice (hard negative)
 
 
 @dataclass
@@ -259,6 +260,24 @@ class Generator:
         return InvoiceCase(case_id, v["vendor_id"], po["po_number"], header, lines, list(injected), root,
                            template=template, vendor_address=v["address"], notes=notes)
 
+    def recurring(self, case_id: str, v: dict, prior: InvoiceCase, d: date, template: int, pos: list, grs: list) -> InvoiceCase:
+        """Legit repeat order: same goods, same prices, same wording as an earlier invoice, new PO, weeks later."""
+        rng = self.rng
+        self._po_seq += rng.randint(1, 5)
+        by_sku = {it["sku"]: it for it in self.items}
+        po = {"po_number": f"PO-{self._po_seq}", "vendor_id": v["vendor_id"],
+              "order_date": (d - timedelta(days=rng.randint(10, 20))).isoformat(),
+              "currency": CURRENCY.get(v["country"], "EUR"), "tax_rate": expected_tax_rate(v["country"]),
+              "lines": [{"line_no": i, "sku": l["sku"], "description": by_sku[l["sku"]]["po_description"], "qty": l["qty"],
+                         "unit_price": l["unit_price"], "gl_account": l["gl_account"], "_variants": [l["description"]]}
+                        for i, l in enumerate(prior.lines, 1)]}
+        gr = self.goods_receipt(po, d - timedelta(days=3))
+        pos.append(po)
+        grs.append(gr)
+        case = self.invoice_from(case_id, v, po, gr, d, [], template)
+        case.scenario = "recurring"
+        return case
+
     def near_duplicate(self, case_id: str, orig: InvoiceCase, template: int) -> InvoiceCase:
         rng = self.rng
         h = dict(orig.header)
@@ -315,7 +334,7 @@ class Generator:
 
     # world ----------------------------------------------------------------------------------
     def world(self, n_vendors: int = 40, n_history: int = 200, n_cases: int = 300,
-              exception_rate: float = 0.45, start: date = date(2026, 3, 1)) -> World:
+              exception_rate: float = 0.45, start: date = date(2026, 3, 1), recurring_rate: float = 0.15) -> World:
         rng = self.rng
         vendors = self.vendors(n_vendors)
         pos, grs, history, cases = [], [], [], []
@@ -351,6 +370,11 @@ class Generator:
                 continue
             if kind == "unknown_vendor":
                 cases.append(self.fake_vendor_invoice(cid, v, d, t))
+                continue
+            prior = [h for h in history + cases if h.vendor_id == v["vendor_id"] and not h.injected and h.po_number
+                     and (d - date.fromisoformat(h.header["invoice_date"])).days >= 25]
+            if kind == "clean" and prior and rng.random() < recurring_rate:
+                cases.append(self.recurring(cid, v, rng.choice(prior), d, t, pos, grs))
                 continue
             po, gr = new_po(v, d - timedelta(days=rng.randint(10, 30)), partial=(kind == "partial_delivery"))
             cases.append(self.invoice_from(cid, v, po, gr, d, injected, t))

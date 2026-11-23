@@ -1,0 +1,12 @@
+{
+  "_comment": "CI eval gate: fail the build if a component metric regresses below these floors. Floors sit a few points under the measured values in evals/results/results.json so noise does not flap the build.",
+  "components.matching.micro.recall": 0.97,
+  "components.matching.micro.precision": 0.95,
+  "components.matching.clean_invoice_false_alarm_rate": {"max": 0.02},
+  "components.line_matching.line_assignment_accuracy.bge-small + price/qty (production)": 0.97,
+  "components.fraud.xgboost.at_threshold.recall": 0.95,
+  "components.fraud.xgboost.at_threshold.precision": 0.90,
+  "components.fraud.embedding_duplicate_rule.precision": 0.95,
+  "components.gl.models.BAAI/bge-small-en-v1.5 + logistic regression (production).top3": 0.88,
+  "components.rag.dense only.hit@3": 0.9
+}

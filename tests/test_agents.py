@@ -13,7 +13,6 @@ from synth.oracle import oracle_extraction
 def _run(seeded, case):
     db, p = seeded
     ex = oracle_extraction(case)
-    res = p.process.__self__  # pipeline instance
     from invoiceiq.gate import decide
     from invoiceiq.matching.three_way import three_way_match
 

@@ -1,0 +1,54 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-eval-gate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: invoiceiq
+          POSTGRES_PASSWORD: invoiceiq
+          POSTGRES_DB: invoiceiq
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U invoiceiq" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      LLM_MODE: mock            # no API keys in CI: every LLM node runs its deterministic path
+      VALIDATION_MODE: mock
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cache Hugging Face models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-bge-small-v1
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[ml,dev]"
+      - name: Unit + integration tests (SQLite)
+        run: pytest -q
+      - name: Integration smoke on Postgres + pgvector
+        env:
+          TEST_PG_URL: postgresql+psycopg://invoiceiq:invoiceiq@localhost:5432/invoiceiq
+        run: python -m pytest -q tests/test_pgvector.py
+      - name: Train runtime models (synthetic, seeded)
+        run: python scripts/train_models.py --skip-calibration
+      - name: Component evals
+        run: python evals/run_all.py --suite ci
+      - name: Eval gate
+        run: python evals/gate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/

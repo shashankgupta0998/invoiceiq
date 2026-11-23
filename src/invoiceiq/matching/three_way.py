@@ -48,9 +48,12 @@ def three_way_match(inv: ExtractedInvoice, erp: ERPAdapter, embedder: Embedder |
         res.details.append(f"PO '{inv.get('po_number')}' not found in ERP.")
         return _dedupe(res)
     res.po_found = True
-    if res.vendor_found and po.vendor_id != res.vendor_id:
-        res.exceptions.append(E.UNKNOWN_VENDOR)
-        res.details.append(f"PO {po.po_number} belongs to vendor {po.vendor_id}, invoice vendor is {res.vendor_id}.")
+    if not res.vendor_found or po.vendor_id != res.vendor_id:
+        # a PO of another supplier proves nothing about this invoice: stop before line-level checks
+        if E.UNKNOWN_VENDOR not in res.exceptions:
+            res.exceptions.append(E.UNKNOWN_VENDOR)
+        res.details.append(f"PO {po.po_number} belongs to vendor {po.vendor_id}, not to the invoicing party.")
+        return _dedupe(res)
 
     received: dict[int, float] = {}
     for gr in erp.get_receipts(po.po_number):

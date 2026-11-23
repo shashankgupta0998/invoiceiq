@@ -1,0 +1,37 @@
+Metadata-Version: 2.4
+Name: invoiceiq
+Version: 0.1.0
+Summary: Accounts-payable automation: extraction cascade, 3-way match, risk scoring and human-approved LangGraph exception agents.
+Requires-Python: <3.13,>=3.11
+Requires-Dist: fastapi>=0.115
+Requires-Dist: uvicorn[standard]>=0.30
+Requires-Dist: jinja2>=3.1
+Requires-Dist: python-multipart>=0.0.9
+Requires-Dist: pydantic>=2.7
+Requires-Dist: pydantic-settings>=2.3
+Requires-Dist: sqlalchemy>=2.0
+Requires-Dist: psycopg[binary]>=3.1
+Requires-Dist: pgvector>=0.3
+Requires-Dist: httpx>=0.27
+Requires-Dist: langgraph>=0.2
+Requires-Dist: langgraph-checkpoint-sqlite>=2.0
+Requires-Dist: litellm>=1.50
+Requires-Dist: numpy>=1.26
+Requires-Dist: pandas>=2.2
+Requires-Dist: pyarrow>=15
+Requires-Dist: scikit-learn>=1.4
+Requires-Dist: scipy>=1.11
+Requires-Dist: xgboost>=2.0
+Requires-Dist: pdfplumber>=0.11
+Requires-Dist: reportlab>=4.0
+Requires-Dist: pillow>=10
+Requires-Dist: faker>=25
+Provides-Extra: ml
+Requires-Dist: torch>=2.2; extra == "ml"
+Requires-Dist: transformers>=4.44; extra == "ml"
+Requires-Dist: sentence-transformers>=3.0; extra == "ml"
+Provides-Extra: tracing
+Requires-Dist: langfuse>=2.0; extra == "tracing"
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: matplotlib>=3.8; extra == "dev"

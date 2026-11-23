@@ -31,12 +31,9 @@ from invoiceiq.gl.classifier import GLClassifier
 from invoiceiq.ingest.pdf import Document, load_pdf
 from invoiceiq.llm.client import start_ledger
 from invoiceiq.matching.three_way import three_way_match
-from invoiceiq.risk.model import HistRecord, RiskModel, compute_features
+from invoiceiq.risk.model import HistRecord, RiskModel, compute_features, duplicate_of
 from invoiceiq.schemas import ExtractedInvoice, RiskResult, ValidationResult
 from invoiceiq.validation.services import ValidationServices, build_services
-
-DUP_SIM = 0.96
-
 
 class DBHistory:
     def __init__(self, db_url: str | None):
@@ -159,10 +156,7 @@ class Pipeline:
         lines = [l.model_dump() for l in ex.lines]
         feats, emb, near = compute_features(inv, lines, vendor, val.vat_valid, self.history, self.embedder, notes)
         p = float(self.risk_model.predict([feats])[0])
-        dup = None
-        if near and vendor and near.vendor_id == vendor.vendor_id and feats["near_dup_same_vendor"] >= DUP_SIM \
-                and inv["total"] and abs(near.total - inv["total"]) / max(inv["total"], 1) <= 0.02:
-            dup = near.invoice_id
+        dup = duplicate_of(near, vendor, feats, inv["total"])
         return RiskResult(fraud_probability=round(p, 4), duplicate_of=dup, near_duplicate_similarity=round(feats["near_dup_sim"], 4),
                           bank_detail_changed=bool(feats["bank_changed"]), features={k: round(v, 4) for k, v in feats.items()},
                           top_factors=self.risk_model.contributions(feats)), emb

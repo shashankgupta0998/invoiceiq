@@ -1,0 +1,36 @@
+# docker compose up --build   ->  review UI on http://localhost:8000
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: invoiceiq
+      POSTGRES_PASSWORD: invoiceiq        # local demo credential only
+      POSTGRES_DB: invoiceiq
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U invoiceiq"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false                  # copy .env.example to .env to add keys; works without
+    environment:
+      DATABASE_URL: postgresql+psycopg://invoiceiq:invoiceiq@db:5432/invoiceiq
+      LLM_MODE: ${LLM_MODE:-auto}         # auto = live only if ANTHROPIC_API_KEY is set in .env
+      VALIDATION_MODE: ${VALIDATION_MODE:-mock}
+    volumes:
+      - hf:/hf-cache
+      - appdata:/app/data
+      - models:/app/models
+
+volumes:
+  pgdata:
+  hf:
+  appdata:
+  models:

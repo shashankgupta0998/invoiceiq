@@ -25,6 +25,7 @@ FEATURES = [
     "log_total", "amount_z", "vendor_known", "vat_valid", "bank_changed", "iban_country_mismatch",
     "same_amount_30d", "inv_no_sim_max", "inv_no_exact_dup", "near_dup_sim", "near_dup_same_vendor",
     "days_to_due", "urgent_language", "po_missing", "round_amount", "vendor_age_days", "n_vendor_history",
+    "near_dup_days_gap",
 ]
 
 
@@ -104,12 +105,14 @@ def compute_features(inv: dict, lines: list[dict], vendor, vat_valid: bool | Non
     fp = fingerprint(inv.get("vendor_name") or "", inv.get("invoice_number") or "", total, lines)
     emb = embedder.encode_one(fp)
     near = history.nearest(emb, k=3)
-    near_sim, near_same, dup_of = 0.0, 0.0, None
+    near_sim, near_same, dup_of, gap = 0.0, 0.0, None, 365.0
     for rec, sim in near:
         if sim > near_sim:
             near_sim, dup_of = sim, rec
-        if vendor and rec.vendor_id == vendor.vendor_id:
-            near_same = max(near_same, sim)
+        if vendor and rec.vendor_id == vendor.vendor_id and sim > near_same:
+            near_same = sim
+            if d and rec.invoice_date:
+                gap = float(abs((d - date.fromisoformat(rec.invoice_date)).days))
 
     iban = (inv.get("iban") or "").upper()
     due = inv.get("due_date")
@@ -132,8 +135,22 @@ def compute_features(inv: dict, lines: list[dict], vendor, vat_valid: bool | Non
         "round_amount": 1.0 if total and abs(total - round(total, -2)) < 0.01 else 0.0,
         "vendor_age_days": float((d - vendor.created).days) if (vendor and d) else 0.0,
         "n_vendor_history": float(len(hist)),
+        "near_dup_days_gap": gap,
     }
     return feats, emb, dup_of
+
+
+DUP_SIM = 0.96
+DUP_MAX_DAYS = 20  # legit recurring invoices (subscriptions, standing orders) repeat monthly
+
+
+def duplicate_of(near: HistRecord | None, vendor, feats: dict[str, float], total: float | None,
+                 max_days: float = DUP_MAX_DAYS) -> str | None:
+    """Deterministic duplicate rule: same vendor, near-identical content embedding, amount within 2 %."""
+    if near and vendor and total and near.vendor_id == vendor.vendor_id and feats["near_dup_same_vendor"] >= DUP_SIM \
+            and abs(near.total - total) / max(total, 1) <= 0.02 and feats["near_dup_days_gap"] <= max_days:
+        return near.invoice_id
+    return None
 
 
 class RiskModel:
@@ -187,6 +204,7 @@ def rule_score(r: dict[str, float]) -> float:
     """Transparent rules baseline (also the fallback when no trained model is present)."""
     s = 0.0
     s = max(s, 0.9 * r["bank_changed"], 0.9 * (1 - r["vendor_known"]), 0.95 * r["inv_no_exact_dup"])
-    if r["near_dup_same_vendor"] > 0.97 or (r["same_amount_30d"] >= 1 and r["inv_no_sim_max"] > 0.7):
+    if (r["near_dup_same_vendor"] > 0.97 and r["near_dup_days_gap"] <= DUP_MAX_DAYS) or \
+            (r["same_amount_30d"] >= 1 and r["inv_no_sim_max"] > 0.7):
         s = max(s, 0.8)
     return s
