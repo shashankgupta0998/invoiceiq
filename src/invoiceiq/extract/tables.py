@@ -18,7 +18,8 @@ HEAD = {
     "price": {"price", "rate", "unit"},
     "amount": {"amount", "total"},
 }
-STOP = re.compile(r"^(subtotal|net amount|total excl|tax|vat|total)", re.I)
+# totals-block labels only; a line item may legitimately start with "VAT" or "Tax" ("VAT/tax advice")
+STOP = re.compile(r"^(subtotal|net amount|total\b|tax\s*\(\d|vat\s+\d+(\.\d+)?%|vat amount)", re.I)
 NUM = re.compile(r"^-?[\d.,]*\d$")
 
 
