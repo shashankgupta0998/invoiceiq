@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 
 import numpy as np
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import Float, create_engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from invoiceiq.config import get_settings
@@ -55,8 +55,7 @@ def nearest(session: Session, model, query: np.ndarray, k: int = 5, where=None) 
     """Top-k rows by cosine similarity on `model.embedding`. Returns (row, similarity)."""
     col = model.embedding
     if session.bind.dialect.name == "postgresql":
-        dist = col.comparator.cosine_distance(query.tolist()) if hasattr(col.comparator, "cosine_distance") \
-            else col.op("<=>")(np.asarray(query, dtype=np.float32))
+        dist = col.op("<=>", return_type=Float)(np.asarray(query, dtype=np.float32))  # pgvector cosine distance
         stmt = select(model, dist.label("d")).where(col.is_not(None))
         if where is not None:
             stmt = stmt.where(where)

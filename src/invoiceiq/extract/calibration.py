@@ -64,6 +64,7 @@ def threshold_for_precision(probs, correct, target: float = 0.99, min_support: i
     cum_prec = np.cumsum(c_sorted) / np.arange(1, len(c_sorted) + 1)
     best = None
     for i in range(len(p_sorted)):
-        if i + 1 >= min_support and cum_prec[i] >= target:
+        end_of_tie = i == len(p_sorted) - 1 or p_sorted[i + 1] < p_sorted[i]
+        if end_of_tie and i + 1 >= min_support and cum_prec[i] >= target:
             best = p_sorted[i]
     return None if best is None else float(best)

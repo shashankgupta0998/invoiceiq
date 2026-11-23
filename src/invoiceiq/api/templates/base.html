@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceIQ</title>
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+<style>
+:root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1f; --mute:#6b6b70; --line:#e3e3e0; --ok:#1f7a4d; --warn:#a15c00; --bad:#b3261e; --acc:#2d5bd7; }
+* { box-sizing:border-box } body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink) }
+header { background:#14161a; color:#fff; padding:12px 20px; display:flex; gap:20px; align-items:center }
+header a { color:#fff; text-decoration:none; font-weight:600 } header .tag { color:#9aa; font-size:12px }
+main { max-width:1200px; margin:0 auto; padding:20px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px }
+table { width:100%; border-collapse:collapse } th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top }
+th { color:var(--mute); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em }
+.pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#eef; margin:1px }
+.pill.bad { background:#fde7e5; color:var(--bad) } .pill.ok { background:#e3f4ea; color:var(--ok) } .pill.warn { background:#fff1dc; color:var(--warn) }
+.tabs a { margin-right:14px; text-decoration:none; color:var(--acc) } .tabs a.on { font-weight:700; color:var(--ink) }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:16px } @media (max-width:800px){ .grid{grid-template-columns:1fr} }
+pre { white-space:pre-wrap; background:#fafaf8; border:1px solid var(--line); padding:10px; border-radius:6px; font-size:13px }
+.mute { color:var(--mute) } .num { text-align:right; font-variant-numeric:tabular-nums }
+button { padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; font-weight:600 }
+button.approve { background:var(--ok); color:#fff; border:0 } button.reject { background:var(--bad); color:#fff; border:0 }
+input[type=text] { padding:6px 8px; border:1px solid var(--line); border-radius:6px }
+.ok { padding:10px; background:#e3f4ea; border-radius:6px }
+</style>
+</head>
+<body>
+<header><a href="/">InvoiceIQ</a><span class="tag">AI extracts, matches, scores and drafts. A human approves. Nothing is paid by the system.</span></header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

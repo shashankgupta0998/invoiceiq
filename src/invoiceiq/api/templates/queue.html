@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <form action="/upload" method="post" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center">
+    <b>Upload invoice (PDF)</b> <input type="file" name="file" accept="application/pdf" required> <button>Process</button>
+    <span class="mute">LLM: {{ 'live' if settings.llm_live else 'offline (deterministic)' }} · validation: {{ settings.validation_mode }} · ERP: {{ settings.erp_backend }} · {{ posted }} booked in ERP</span>
+  </form>
+</div>
+<div class="tabs">
+{% for k, label in queues.items() %}<a href="/?status={{k}}" class="{{ 'on' if k == status }}">{{ label }} ({{ counts.get(k, 0) }})</a>{% endfor %}
+</div>
+<div class="card">
+<table>
+<tr><th>Received</th><th>Vendor</th><th>Invoice</th><th class="num">Total</th><th>Exceptions</th><th>Risk</th><th>Agent</th></tr>
+{% for r in rows %}
+<tr>
+ <td class="mute">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+ <td><a href="/invoices/{{ r.id }}">{{ r.vendor_name or '—' }}</a></td>
+ <td>{{ r.invoice_number or '—' }}</td>
+ <td class="num">{{ r.currency or '' }} {{ '{:,.2f}'.format(r.total) if r.total is not none else '—' }}</td>
+ <td>{% for e in (r.gate or {}).get('exceptions', []) %}<span class="pill bad">{{ e }}</span>{% endfor %}</td>
+ <td>{{ '%.2f' % r.risk.fraud_probability if r.risk else '' }}</td>
+ <td>{% if r.agent %}{{ r.agent.root_cause }} {% if r.agent.verifier_passed %}<span class="pill ok">verified</span>{% else %}<span class="pill warn">check</span>{% endif %}{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="7" class="mute">Nothing here. Run <code>python scripts/demo.py</code> or upload a PDF.</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

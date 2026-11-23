@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body %}
+{% set ex = r.extraction or {} %}{% set m = r.match or {} %}{% set g = r.gate or {} %}{% set a = r.agent %}
+<p><a href="/">&larr; queue</a></p>
+<div class="card">
+ <h2 style="margin:0 0 6px">{{ r.vendor_name or 'Unknown vendor' }} · {{ r.invoice_number or '—' }}</h2>
+ <span class="pill">{{ r.status }}</span> <span class="pill">{{ ex.doc_type }}</span>
+ {% for e in g.get('exceptions', []) %}<span class="pill bad">{{ e }}</span>{% endfor %}
+ {% if r.file_path %} · <a href="/files/{{ r.id }}" target="_blank">original PDF</a>{% endif %}
+ <ul>{% for reason in g.get('reasons', []) %}<li>{{ reason }}</li>{% endfor %}</ul>
+</div>
+
+{% if a %}
+<div class="card">
+ <h3 style="margin-top:0">Exception agents</h3>
+ <p><b>Root cause:</b> {{ a.root_cause }} &nbsp; <b>Amount at stake:</b> {{ r.currency }} {{ '%.2f' % (a.amount_at_stake or 0) }}
+ &nbsp; {% if a.verifier_passed %}<span class="pill ok">verifier passed</span>{% else %}<span class="pill bad">verifier failed</span>{% endif %}</p>
+ <p>{{ a.summary }}</p>
+ <p><b>Policy:</b> {{ a.recommended_action }} {% for c in a.policy_citations %}<span class="pill">{{ c }}</span>{% endfor %}</p>
+ <table><tr><th>Claim</th><th>Value</th><th>Source</th><th>Verified</th></tr>
+ {% for c in a.claims %}<tr><td>{{ c.text }}</td><td>{{ c.value }}</td><td class="mute">{{ c.source }}</td><td>{{ '✓' if c.verified else '✗' }}</td></tr>{% endfor %}
+ </table>
+ <p class="mute">{% for n in a.verifier_notes %}{{ n }}<br>{% endfor %}</p>
+ {% if a.email_draft %}<h4>Draft to {{ a.email_recipient }} (not sent — review and send manually)</h4><pre>{{ a.email_draft }}</pre>
+ {% else %}<p class="mute">No supplier email drafted: per policy this case is handled internally.</p>{% endif %}
+ {% if r.status == 'awaiting_approval' %}
+ <form hx-post="/invoices/{{ r.id }}/decision" hx-target="#decision" style="display:flex;gap:8px;align-items:center">
+  <input type="text" name="user" placeholder="reviewer name" required>
+  <input type="text" name="note" placeholder="note (optional)" size="40">
+  <button class="approve" name="decision" value="approve">Approve (book in ERP)</button>
+  <button name="decision" value="hold">Hold</button>
+  <button class="reject" name="decision" value="reject">Reject</button>
+ </form>
+ <div id="decision" style="margin-top:8px"></div>
+ {% endif %}
+</div>
+{% endif %}
+
+<div class="grid">
+<div class="card">
+ <h3 style="margin-top:0">Extracted fields</h3>
+ <table><tr><th>Field</th><th>Value</th><th class="num">Conf.</th><th>Source</th></tr>
+ {% for f in fields %}{% set fv = ex.get('fields', {}).get(f) %}{% if fv %}
+ <tr><td>{{ f }}</td><td>{{ fv.value if fv.value is not none else '—' }}</td>
+ <td class="num">{% if fv.needs_review %}<span class="pill warn">{{ '%.2f' % fv.confidence }}</span>{% else %}{{ '%.2f' % fv.confidence }}{% endif %}</td>
+ <td class="mute">{{ fv.source }}</td></tr>{% endif %}{% endfor %}
+ </table>
+ <p class="mute">Path: {{ ex.get('extraction_path') }}</p>
+</div>
+<div class="card">
+ <h3 style="margin-top:0">Validation &amp; risk</h3>
+ {% set v = r.validation or {} %}
+ <p>VAT (VIES): {{ v.vat_valid }} · LEI (GLEIF): {{ v.lei_found }} · FX→EUR: {{ v.fx_rate_to_eur }} · EUR {{ v.total_eur }}</p>
+ {% if r.risk %}<p>Fraud/duplicate probability: <b>{{ '%.3f' % r.risk.fraud_probability }}</b>
+ {% if r.risk.duplicate_of %}· duplicate of <b>{{ r.risk.duplicate_of }}</b>{% endif %}
+ · near-dup similarity {{ r.risk.near_duplicate_similarity }}</p>
+ <p class="mute">Top factors: {% for f, c in r.risk.top_factors %}{{ f }} ({{ c }}) {% endfor %}</p>{% endif %}
+</div>
+</div>
+
+<div class="card">
+ <h3 style="margin-top:0">Lines · 3-way match · GL</h3>
+ <table><tr><th>#</th><th>Invoice line</th><th class="num">Qty</th><th class="num">Price</th><th>PO line (similarity)</th><th class="num">PO qty / price</th><th class="num">Received</th><th>GL</th><th>Issues</th></tr>
+ {% for ln in ex.get('lines', []) %}{% set lm = (m.get('line_matches') or [])[loop.index0] if (m.get('line_matches') or [])|length > loop.index0 else {} %}
+ <tr><td>{{ loop.index }}</td><td>{{ ln.description }}</td><td class="num">{{ ln.qty }}</td><td class="num">{{ '%.2f' % ln.unit_price }}</td>
+ <td>{{ lm.get('po_description') or '—' }} <span class="mute">({{ lm.get('similarity') }})</span></td>
+ <td class="num">{{ lm.get('po_qty') }} / {{ lm.get('po_unit_price') }}</td><td class="num">{{ lm.get('received_qty') }}</td>
+ <td>{{ ln.gl_account }} <span class="mute">{{ ln.gl_top3[:2] }}</span></td>
+ <td>{% for i in lm.get('issues', []) %}<span class="pill bad">{{ i }}</span>{% endfor %}</td></tr>
+ {% endfor %}</table>
+</div>
+
+<div class="card"><h3 style="margin-top:0">Audit trail</h3>
+<table>{% for e in events %}<tr><td class="mute">{{ e.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td><td class="mute">{{ e.detail }}</td></tr>{% endfor %}</table>
+<p class="mute">Timings (ms): {{ (r.metrics or {}).get('timings_ms') }} · LLM: {{ (r.metrics or {}).get('llm') }}</p></div>
+{% endblock %}

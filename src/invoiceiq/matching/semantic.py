@@ -34,7 +34,7 @@ def pair_scores(inv: list[dict], po: list[dict], embedder: Embedder | None, w_te
     return w_text * text + w_rest * 0.7 * price + w_rest * 0.3 * qty, text
 
 
-def match_lines(inv: list[dict], po: list[dict], embedder: Embedder | None, min_score: float = 0.45,
+def match_lines(inv: list[dict], po: list[dict], embedder: Embedder | None, min_score: float = 0.40,
                 w_text: float = 0.7) -> list[tuple[int, int | None, float]]:
     """Return [(invoice_idx, po_idx | None, text_similarity)]."""
     if not inv:
