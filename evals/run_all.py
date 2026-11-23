@@ -69,8 +69,12 @@ def run_suite(name: str, args, tmp: Path) -> dict:
         from evals.suites import extraction_sroie
 
         out = extraction_sroie.run(s.data_dir, ["impira/layoutlm-document-qa", "impira/layoutlm-invoices"],
-                                   limit=args.limit)
-        _plot(out.pop("_curves"), "LayoutLM doc-QA on SROIE test (real receipts)", RESULTS / "reliability_sroie.png")
+                                   limit=args.limit, finetuned_dir=s.models_dir / "lilt-sroie")
+        curves = out.pop("_curves", {})
+        if "baseline" in curves:
+            _plot(curves["baseline"], "Zero-shot LayoutLM doc-QA, SROIE test", RESULTS / "reliability_sroie.png")
+        if "finetuned" in curves:
+            _plot(curves["finetuned"], "Fine-tuned LiLT, SROIE test", RESULTS / "reliability_sroie_finetuned.png")
     elif name == "synthetic_extraction":
         from evals.suites import extraction_synthetic
 
@@ -113,16 +117,15 @@ def write_markdown(res: dict) -> None:
     L += ["## Headline", "", "| Area | Metric | Value | Data |", "|---|---|---|---|"]
     sroie = get("sroie")
     if isinstance(sroie, dict) and sroie.get("status") == "measured":
-        sel = sroie["selected_model"]
-        for m, v in sroie["models"].items():
-            L.append(f"| Extraction (real) | field micro-F1, {m} | {v['micro']['f1']:.3f} | SROIE test, {sroie['n_docs']} receipts |")
-        c = sroie["calibration"]
-        L.append(f"| Calibration (real) | ECE raw → isotonic | {c['ece_raw']:.3f} → {c['ece_calibrated']:.3f} | SROIE train→test, {sel} |")
-        stp = c["straight_through"]
-        if isinstance(stp, dict):
-            L.append(f"| Straight-through (real) | field coverage at ≥99% precision target (achieved precision) | "
-                     f"{stp['field_coverage']:.3f} ({stp['field_precision_at_threshold']}) | threshold {stp['threshold']} fit on train |")
-            L.append(f"| Straight-through (real) | docs with all 4 fields auto-accepted | {stp['doc_straight_through_rate']:.3f} | SROIE test |")
+        for m, v in sroie["systems"].items():
+            L.append(f"| Extraction (real) | exact-match micro-F1 / token-F1, {m} | {v['micro']['f1']:.3f} / {v['token_f1_mean']:.3f} | SROIE test, {sroie['n_docs']} receipts |")
+        for k, c in sroie.get("calibration", {}).items():
+            L.append(f"| Calibration (real) | ECE raw → isotonic, {k} | {c['ece_raw']:.3f} → {c['ece_calibrated']:.3f} | fit on SROIE-train dev split, scored on test |")
+            stp = c["straight_through"]
+            L.append(f"| Straight-through (real) | {k}: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | "
+                     f"{stp['field_coverage']:.3f} ({stp['field_precision_at_threshold']}) / {stp['doc_straight_through_rate']:.3f} / {stp['doc_straight_through_rate_excl_address']:.3f} | per-field thresholds from dev |")
+        v = sroie.get("vlm", {})
+        L.append(f"| Extraction (real) | VLM tier | {v.get('status')} | {v.get('reason', '')} |")
     syn = get("synthetic_extraction")
     if isinstance(syn, dict) and syn.get("status") == "measured":
         for k, v in syn["variants"].items():
