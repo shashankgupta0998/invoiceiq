@@ -1,0 +1,754 @@
+{
+ "suites": {
+  "components": {
+   "matching": {
+    "n_cases": 400,
+    "per_exception": {
+     "price_mismatch": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 26,
+      "fp": 0,
+      "fn": 0
+     },
+     "qty_mismatch": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 29,
+      "fp": 0,
+      "fn": 0
+     },
+     "partial_delivery": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 32,
+      "fp": 0,
+      "fn": 0
+     },
+     "tax_mismatch": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 33,
+      "fp": 0,
+      "fn": 0
+     },
+     "duplicate": {
+      "precision": 1.0,
+      "recall": 0.9677,
+      "f1": 0.9836,
+      "tp": 30,
+      "fp": 0,
+      "fn": 1
+     },
+     "bank_change": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 37,
+      "fp": 0,
+      "fn": 0
+     },
+     "unknown_vendor": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 18,
+      "fp": 0,
+      "fn": 0
+     }
+    },
+    "micro": {
+     "precision": 1.0,
+     "recall": 0.9951,
+     "f1": 0.9976,
+     "tp": 205,
+     "fp": 0,
+     "fn": 1
+    },
+    "exact_exception_set_accuracy": 0.9975,
+    "clean_invoice_false_alarm_rate": 0.0
+   },
+   "line_matching": {
+    "n_lines": 1015,
+    "line_assignment_accuracy": {
+     "bge-small + price/qty (production)": 1.0,
+     "hashed char n-grams": 0.8493,
+     "lexical difflib (baseline)": 0.9951,
+     "bge-small text only": 0.998,
+     "lexical text only": 0.9498
+    }
+   },
+   "fraud": {
+    "n": 400,
+    "positives": 86,
+    "trained_on": "synthetic seed 101 (900 invoices)",
+    "xgboost": {
+     "pr_auc": 1.0,
+     "roc_auc": 1.0,
+     "at_threshold": {
+      "threshold": 0.5,
+      "precision": 0.9885,
+      "recall": 1.0,
+      "f1": 0.9942,
+      "tp": 86,
+      "fp": 1,
+      "fn": 0
+     },
+     "recall_by_type": {
+      "bank_change": 1.0,
+      "duplicate": 1.0,
+      "unknown_vendor": 1.0
+     }
+    },
+    "rules_baseline": {
+     "pr_auc": 0.985,
+     "at_threshold": {
+      "threshold": 0.5,
+      "precision": 0.9556,
+      "recall": 1.0,
+      "f1": 0.9773,
+      "tp": 86,
+      "fp": 4,
+      "fn": 0
+     },
+     "recall_by_type": {
+      "bank_change": 1.0,
+      "duplicate": 1.0,
+      "unknown_vendor": 1.0
+     }
+    },
+    "embedding_duplicate_rule": {
+     "precision": 1.0,
+     "recall": 0.9677,
+     "f1": 0.9836,
+     "tp": 30,
+     "fp": 0,
+     "fn": 1
+    },
+    "embedding_duplicate_rule_ablation_no_date_gap": {
+     "precision": 0.5882,
+     "recall": 0.9677,
+     "f1": 0.7317,
+     "tp": 30,
+     "fp": 21,
+     "fn": 1
+    },
+    "recurring_legit_invoices_in_test": 21
+   },
+   "gl": {
+    "split": "by catalogue item: 108 train items / 36 unseen test items, 108 test descriptions, 12 GL accounts",
+    "models": {
+     "BAAI/bge-small-en-v1.5 + logistic regression (production)": {
+      "top1": 0.7593,
+      "top3": 0.9444
+     },
+     "TF-IDF char n-grams + logistic regression (baseline)": {
+      "top1": 0.4722,
+      "top3": 0.7037
+     }
+    }
+   },
+   "rag": {
+    "n_queries": 28,
+    "corpus_chunks": 15,
+    "hybrid (dense + 0.15 lexical, production)": {
+     "hit@1": 0.8929,
+     "hit@3": 1.0,
+     "mrr": 0.9464
+    },
+    "dense only": {
+     "hit@1": 0.9286,
+     "hit@3": 1.0,
+     "mrr": 0.9524
+    }
+   },
+   "world": {
+    "seed": 404,
+    "n_cases": 400,
+    "injected": {
+     "price_mismatch": 26,
+     "qty_mismatch": 29,
+     "partial_delivery": 32,
+     "tax_mismatch": 33,
+     "duplicate": 31,
+     "bank_change": 37,
+     "unknown_vendor": 18
+    },
+    "clean": 202
+   },
+   "runtime_s": 25.9,
+   "status": "measured"
+  },
+  "sroie": {
+   "dataset": "SROIE test (darentang/sroie)",
+   "n_docs": 347,
+   "fields": [
+    "company",
+    "date",
+    "address",
+    "total"
+   ],
+   "metric": "field-level P/R/F1, normalised exact match",
+   "models": {
+    "impira/layoutlm-document-qa": {
+     "per_field": {
+      "company": {
+       "precision": 0.3516,
+       "recall": 0.3516,
+       "f1": 0.3516,
+       "tp": 122,
+       "fp": 225,
+       "fn": 225
+      },
+      "date": {
+       "precision": 0.9597,
+       "recall": 0.9597,
+       "f1": 0.9597,
+       "tp": 333,
+       "fp": 14,
+       "fn": 14
+      },
+      "address": {
+       "precision": 0.0086,
+       "recall": 0.0086,
+       "f1": 0.0086,
+       "tp": 3,
+       "fp": 344,
+       "fn": 344
+      },
+      "total": {
+       "precision": 0.683,
+       "recall": 0.683,
+       "f1": 0.683,
+       "tp": 237,
+       "fp": 110,
+       "fn": 110
+      }
+     },
+     "micro": {
+      "precision": 0.5007,
+      "recall": 0.5007,
+      "f1": 0.5007,
+      "tp": 695,
+      "fp": 693,
+      "fn": 693
+     }
+    },
+    "impira/layoutlm-invoices": {
+     "per_field": {
+      "company": {
+       "precision": 0.6138,
+       "recall": 0.6138,
+       "f1": 0.6138,
+       "tp": 213,
+       "fp": 134,
+       "fn": 134
+      },
+      "date": {
+       "precision": 0.9971,
+       "recall": 0.9971,
+       "f1": 0.9971,
+       "tp": 346,
+       "fp": 1,
+       "fn": 1
+      },
+      "address": {
+       "precision": 0.0173,
+       "recall": 0.0173,
+       "f1": 0.0173,
+       "tp": 6,
+       "fp": 341,
+       "fn": 341
+      },
+      "total": {
+       "precision": 0.6916,
+       "recall": 0.6916,
+       "f1": 0.6916,
+       "tp": 240,
+       "fp": 107,
+       "fn": 107
+      }
+     },
+     "micro": {
+      "precision": 0.58,
+      "recall": 0.58,
+      "f1": 0.58,
+      "tp": 805,
+      "fp": 583,
+      "fn": 583
+     }
+    }
+   },
+   "selected_model": "impira/layoutlm-invoices",
+   "calibration": {
+    "fit_on": "SROIE train (626 docs, 2503 field obs)",
+    "eval_on": "SROIE test",
+    "base_accuracy": 0.58,
+    "ece_raw": 0.216,
+    "ece_calibrated": 0.0223,
+    "reliability_raw": [
+     {
+      "bin": "0.0-0.1",
+      "n": 78,
+      "confidence": 0.0442,
+      "accuracy": 0.1154
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 40,
+      "confidence": 0.1587,
+      "accuracy": 0.25
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 62,
+      "confidence": 0.252,
+      "accuracy": 0.1774
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 55,
+      "confidence": 0.3446,
+      "accuracy": 0.3636
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 71,
+      "confidence": 0.4738,
+      "accuracy": 0.5915
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 52,
+      "confidence": 0.5547,
+      "accuracy": 0.3846
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 64,
+      "confidence": 0.6458,
+      "accuracy": 0.4062
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 70,
+      "confidence": 0.7554,
+      "accuracy": 0.4429
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 121,
+      "confidence": 0.8484,
+      "accuracy": 0.405
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 775,
+      "confidence": 0.9857,
+      "accuracy": 0.7574
+     }
+    ],
+    "reliability_calibrated": [
+     {
+      "bin": "0.0-0.1",
+      "n": 80,
+      "confidence": 0.076,
+      "accuracy": 0.1125
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 13,
+      "confidence": 0.1765,
+      "accuracy": 0.2308
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 154,
+      "confidence": 0.2649,
+      "accuracy": 0.2662
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1,
+      "confidence": 0.3089,
+      "accuracy": 1.0
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 488,
+      "confidence": 0.4189,
+      "accuracy": 0.4385
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 143,
+      "confidence": 0.5579,
+      "accuracy": 0.5245
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 55,
+      "confidence": 0.6752,
+      "accuracy": 0.6
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 60,
+      "confidence": 0.7176,
+      "accuracy": 0.7833
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 47,
+      "confidence": 0.8571,
+      "accuracy": 0.8723
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 347,
+      "confidence": 0.9732,
+      "accuracy": 0.9827
+     }
+    ],
+    "target_field_precision": 0.99,
+    "straight_through": {
+     "threshold": 0.9826,
+     "field_coverage": 0.1909,
+     "field_precision_at_threshold": 0.9962,
+     "doc_straight_through_rate": 0.0
+    }
+   },
+   "runtime_s": 915.6,
+   "status": "measured"
+  },
+  "synthetic_extraction": {
+   "dataset": "synthetic invoices, seed 303, n=150, 3 layouts (labels from generator)",
+   "variants": {
+    "layout": {
+     "micro": {
+      "precision": 0.9034,
+      "recall": 0.8453,
+      "f1": 0.8734,
+      "tp": 1262,
+      "fp": 135,
+      "fn": 231
+     },
+     "per_field": {
+      "invoice_number": 0.98,
+      "invoice_date": 1.0,
+      "vendor_name": 0.96,
+      "vendor_vat_id": 0.9556,
+      "iban": 1.0,
+      "po_number": 0.7867,
+      "currency": 1.0,
+      "subtotal": 0.5763,
+      "tax_amount": 0.4356,
+      "total": 0.8933
+     }
+    },
+    "fallback": {
+     "micro": {
+      "precision": 1.0,
+      "recall": 0.8922,
+      "f1": 0.943,
+      "tp": 1332,
+      "fp": 0,
+      "fn": 161
+     },
+     "per_field": {
+      "invoice_number": 1.0,
+      "invoice_date": 1.0,
+      "vendor_name": 0.0,
+      "vendor_vat_id": 1.0,
+      "iban": 0.9619,
+      "po_number": 1.0,
+      "currency": 1.0,
+      "subtotal": 1.0,
+      "tax_amount": 1.0,
+      "total": 1.0
+     }
+    },
+    "cascade": {
+     "micro": {
+      "precision": 0.9827,
+      "recall": 0.9873,
+      "f1": 0.985,
+      "tp": 1474,
+      "fp": 26,
+      "fn": 19
+     },
+     "per_field": {
+      "invoice_number": 0.9933,
+      "invoice_date": 1.0,
+      "vendor_name": 0.96,
+      "vendor_vat_id": 0.9761,
+      "iban": 1.0,
+      "po_number": 1.0,
+      "currency": 1.0,
+      "subtotal": 0.9333,
+      "tax_amount": 1.0,
+      "total": 0.9867
+     }
+    }
+   },
+   "fallback_invoked_share": 1.0,
+   "line_items_table_parser": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 385,
+    "fp": 0,
+    "fn": 0
+   },
+   "latency_ms": {
+    "layout": {
+     "p50": 1296.7,
+     "p95": 1789.4
+    },
+    "cascade": {
+     "p50": 1374.7,
+     "p95": 1758.6
+    }
+   },
+   "vlm": {
+    "status": "not_run",
+    "reason": "requires ANTHROPIC_API_KEY (LLM_MODE=live); the offline fallback tier is the rule extractor"
+   },
+   "calibration_layout_fields": {
+    "fit_on": "synthetic seed 202",
+    "ece_raw": 0.1555,
+    "ece_calibrated": 0.0609,
+    "reliability_calibrated": [
+     {
+      "bin": "0.0-0.1",
+      "n": 103,
+      "confidence": 0.0,
+      "accuracy": 0.0
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 32,
+      "confidence": 0.3,
+      "accuracy": 0.0
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 281,
+      "confidence": 0.5391,
+      "accuracy": 0.7829
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 174,
+      "confidence": 0.8704,
+      "accuracy": 0.8218
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 910,
+      "confidence": 0.9932,
+      "accuracy": 0.9879
+     }
+    ],
+    "reliability_raw": [
+     {
+      "bin": "0.0-0.1",
+      "n": 176,
+      "confidence": 0.018,
+      "accuracy": 0.7216
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 37,
+      "confidence": 0.1487,
+      "accuracy": 0.8649
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 29,
+      "confidence": 0.252,
+      "accuracy": 0.6897
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 34,
+      "confidence": 0.3545,
+      "accuracy": 0.5294
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 139,
+      "confidence": 0.4904,
+      "accuracy": 0.1655
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 32,
+      "confidence": 0.5499,
+      "accuracy": 0.625
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 19,
+      "confidence": 0.6566,
+      "accuracy": 0.8947
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 27,
+      "confidence": 0.7504,
+      "accuracy": 0.8519
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 61,
+      "confidence": 0.8546,
+      "accuracy": 0.8361
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 946,
+      "confidence": 0.993,
+      "accuracy": 0.9841
+     }
+    ],
+    "base_accuracy": 0.8413,
+    "threshold_for_99pct_field_precision_in_sample_diagnostic": 0.9671,
+    "layout_only_field_coverage_at_99": 0.5133
+   },
+   "straight_through": {
+    "doc_rate": 0.82,
+    "precision_of_auto_accepted_docs": 0.9919,
+    "definition": "doc auto-accepted when every critical field (invoice no, date, total, IBAN, PO, VAT ID) is above the accept threshold after the cascade; precision = all those fields correct",
+    "accept_threshold": 0.8
+   },
+   "runtime_s": 425.3,
+   "status": "measured"
+  },
+  "doc_classification": {
+   "text_rules_synthetic": {
+    "dataset": "synthetic, 30 per type x 4 types (seed 505)",
+    "accuracy": 1.0,
+    "errors": {}
+   },
+   "dit_rvlcdip": {
+    "dataset": "RVL-CDIP subset (jordyvl/rvl_cdip_100_examples_per_class, test)",
+    "n": 400,
+    "accuracy_16_class": 0.955,
+    "invoice_vs_rest": {
+     "precision": 0.96,
+     "recall": 0.96,
+     "f1": 0.96,
+     "tp": 24,
+     "fp": 1,
+     "fn": 1
+    },
+    "label_check": "dataset label ids mapped through the model's id2label (same RVL-CDIP ordering)"
+   },
+   "runtime_s": 105.6,
+   "status": "measured"
+  },
+  "e2e": {
+   "dataset": "synthetic held-out world seed 404, first 250 invoices rendered to PDF, processed in arrival order",
+   "n": 250,
+   "n_injected": 120,
+   "n_clean": 130,
+   "routing": {
+    "injected_routed_to_exception (recall)": 1.0,
+    "injected_auto_approved (unsafe misses)": 0,
+    "clean_straight_through_rate": 0.8769,
+    "overall_straight_through_rate": 0.456,
+    "clean_false_alarm_reasons": {
+     "low_confidence": 12,
+     "unknown_vendor": 6,
+     "tax_mismatch": 4,
+     "high_amount": 4
+    }
+   },
+   "detection_recall_by_type": {
+    "price_mismatch": 1.0,
+    "qty_mismatch": 0.9231,
+    "partial_delivery": 0.95,
+    "tax_mismatch": 0.9,
+    "duplicate": 0.875,
+    "bank_change": 0.9565,
+    "unknown_vendor": 1.0
+   },
+   "agents": {
+    "root_cause_accuracy_e2e": 0.9333,
+    "root_cause_accuracy_by_type_e2e": {
+     "price_mismatch": 1.0,
+     "qty_mismatch": 0.9231,
+     "partial_delivery": 0.95,
+     "tax_mismatch": 0.8947,
+     "duplicate": 0.875,
+     "bank_change": 0.9565,
+     "unknown_vendor": 1.0
+    },
+    "verifier_pass_rate": 1.0,
+    "emails_drafted": 85,
+    "llm_mode": "offline deterministic (mock) - LLM nodes ran their deterministic fallbacks",
+    "root_cause_accuracy_oracle_extraction": {
+     "accuracy": 1.0,
+     "n": 120,
+     "by_type": {
+      "bank_change": 1.0,
+      "duplicate": 1.0,
+      "partial_delivery": 1.0,
+      "price_mismatch": 1.0,
+      "qty_mismatch": 1.0,
+      "tax_mismatch": 1.0,
+      "unknown_vendor": 1.0
+     },
+     "verifier_pass_rate": 1.0
+    }
+   },
+   "latency_ms_per_invoice": {
+    "p50": 1517.3,
+    "p95": 2619.2,
+    "max": 3324.0,
+    "stage_p95": {
+     "ingest": 24.7,
+     "classify": 0.6,
+     "extract": 2439.3,
+     "validate": 0.0,
+     "match": 42.1,
+     "gl": 56.7,
+     "risk": 119.6,
+     "gate": 0.0,
+     "agents": 29.6,
+     "erp": 2.5
+    },
+    "hardware": "CPU only (Apple Silicon laptop), OMP_NUM_THREADS=1"
+   },
+   "cost_per_invoice": {
+    "actual_usd": 0.0,
+    "projected_live_usd_mean": 0.002683,
+    "projected_live_usd_p95": 0.005496,
+    "projection_method": "offline ledger: tokens estimated as prompt chars/4 (+1600 per page image), output = JSON chars/4; priced at claude-sonnet-5-5 $2/$10 and claude-haiku-5-5 $0.10/$0.50 per MTok",
+    "share_invoices_hitting_fallback_tier": 0.984,
+    "share_invoices_running_agents": 0.544
+   },
+   "runtime_s": 445.1,
+   "status": "measured"
+  }
+ },
+ "meta": {
+  "generated_at": "2026-11-23T08:50:33+00:00",
+  "env": {
+   "python": "3.12.13",
+   "platform": "macOS-27.2.1-arm64-arm-64bit",
+   "machine": "arm64",
+   "torch": "2.15.0",
+   "torch_threads": 1,
+   "git_commit": "32b2068"
+  },
+  "llm_mode": "mock",
+  "embeddings": "BAAI/bge-small-en-v1.5",
+  "layout_model": "impira/layoutlm-document-qa"
+ }
+}
