@@ -101,7 +101,7 @@ above (Postgres 16 + pgvector) was verified end to end.
 whenever a key is present. Keys are read from the environment only. Without a key, every LLM node runs its
 deterministic path, so the app, the tests and the evals all work offline.
 
-**Tests:** `pytest -q` runs 44 offline tests: API, agents, verifier, matching, risk, extraction plumbing, validation
+**Tests:** `pytest -q` runs 45 offline tests: API, agents, verifier, matching, risk, extraction plumbing, validation
 clients against recorded responses. `TEST_PG_URL=postgresql+psycopg://... pytest tests/test_pgvector.py` runs the
 pgvector integration test.
 
