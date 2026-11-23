@@ -59,9 +59,14 @@ def run(n: int = 150, out_dir: Path | None = None) -> dict:
     cal = Calibrator.load(s.models_dir / "calibration_invoice.json")
     layout_only = Cascade(calibrator=cal, enable_fallback=False)
     cascade = Cascade(calibrator=cal, enable_fallback=True)
+    # ablation: same cascade without the SROIE-fine-tuned token classifier (receipts -> invoices transfer)
+    layout_qa = Cascade(calibrator=cal, enable_fallback=False, use_finetuned=False)
+    cascade_qa = Cascade(calibrator=cal, enable_fallback=True, use_finetuned=False)
+    finetuned_on = cascade.tokcls is not None
     rules = RuleExtractor()
 
-    P = {"layout": [], "fallback": [], "cascade": []}
+    P = {"layout": [], "fallback": [], "cascade": [], "layout (doc-QA only, no fine-tuned)": [],
+         "cascade (doc-QA only, no fine-tuned)": []}
     lat = {"layout": [], "cascade": []}
     conf_obs, line_counts, paths = [], np.zeros(3, int), []
     stp_docs = []
@@ -74,6 +79,9 @@ def run(n: int = 150, out_dir: Path | None = None) -> dict:
         for f, fv in lf.items():
             if c.header.get(f) is not None:
                 conf_obs.append((fv.raw_confidence, fv.confidence, int(values_match(f, fv.value, c.header[f]))))
+        if finetuned_on:
+            P["layout (doc-QA only, no fine-tuned)"].append({f: fv.value for f, fv in layout_qa.layout_pass(doc).items()})
+            P["cascade (doc-QA only, no fine-tuned)"].append({f: fv.value for f, fv in cascade_qa.extract(doc).fields.items()})
         r = rules.extract(doc)
         P["fallback"].append({f: v[0] for f, v in r.items()})
         t = time.perf_counter()
@@ -95,7 +103,8 @@ def run(n: int = 150, out_dir: Path | None = None) -> dict:
     accepted = [d for d in stp_docs if d[0]]
     res = {
         "dataset": f"synthetic invoices, seed {EVAL_SEED}, n={n}, 3 layouts (labels from generator)",
-        "variants": {k: _score(v, w.cases) for k, v in P.items()},
+        "variants": {k: _score(v, w.cases) for k, v in P.items() if v},
+        "finetuned_token_classifier_in_layout_tier": finetuned_on,
         "fallback_invoked_share": round(float(np.mean(paths)), 4),
         "line_items_table_parser": prf(*map(int, line_counts)),
         "latency_ms": {k: {"p50": pct(v, 50), "p95": pct(v, 95)} for k, v in lat.items()},

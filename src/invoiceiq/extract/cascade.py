@@ -23,6 +23,9 @@ from invoiceiq.ingest.pdf import Document
 from invoiceiq.llm.client import get_llm
 from invoiceiq.schemas import HEADER_FIELDS, ExtractedInvoice, FieldValue, LineItem
 
+# fine-tuned model's SROIE entity -> AP header field
+TOKCLS_FIELDS = {"company": "vendor_name", "date": "invoice_date", "total": "total"}
+
 VLM_SYSTEM = ("You extract fields from supplier invoices for an accounts-payable team. Return only JSON. "
               "Use null when a field is not printed on the document; never guess.")
 
@@ -37,13 +40,21 @@ def _vlm_prompt(fields: list[str], text: str, want_lines: bool) -> str:
 
 class Cascade:
     def __init__(self, layout: LayoutQAExtractor | None = None, calibrator: Calibrator | None = None,
-                 threshold: float | None = None, enable_fallback: bool = True):
+                 threshold: float | None = None, enable_fallback: bool = True, use_finetuned: bool | None = None):
         s = get_settings()
         self.layout = layout or (LayoutQAExtractor() if s.layout_backend == "hf" else None)
         self.rules = RuleExtractor()
         self.cal = calibrator or Calibrator.load(Path(s.models_dir) / "calibration_invoice.json")
         self.threshold = s.field_accept_threshold if threshold is None else threshold
         self.enable_fallback = enable_fallback
+        self.tokcls, self.tokcls_cal = None, {}
+        if s.use_finetuned_extractor if use_finetuned is None else use_finetuned:
+            from invoiceiq.extract.token_cls import TokenClsExtractor, available, load_field_calibration
+
+            d = Path(s.finetuned_extractor_dir)
+            if s.layout_backend == "hf" and available(d):
+                self.tokcls = TokenClsExtractor(str(d), device="cpu")
+                self.tokcls_cal, _ = load_field_calibration(d)
 
     # ------------------------------------------------------------------ tiers
     def layout_pass(self, doc: Document) -> dict[str, FieldValue]:
@@ -55,6 +66,18 @@ class Cascade:
             if v is not None and not field_valid(f, v):
                 conf = min(conf, 0.3)
             out[f] = FieldValue(value=v, raw_confidence=round(score, 4), confidence=round(conf, 4), source="layout")
+        if self.tokcls is not None:
+            # fine-tuned token classifier: per field, keep whichever tier is more confident after calibration
+            res = self.tokcls.extract(doc)
+            for src, f in TOKCLS_FIELDS.items():
+                text, score = res[src]
+                v = normalize_field(f, text)
+                if v is None or not field_valid(f, v):
+                    continue
+                conf = self.tokcls_cal[src](score) if src in self.tokcls_cal else score
+                if conf > out[f].confidence:
+                    out[f] = FieldValue(value=v, raw_confidence=round(score, 4), confidence=round(conf, 4),
+                                        source="finetuned")
         return out
 
     def fallback_pass(self, doc: Document, fields: list[str], want_lines: bool) -> tuple[dict[str, tuple], list[LineItem] | None, str]:

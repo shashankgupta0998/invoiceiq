@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     layout_backend: str = "hf"
     layout_model: str = "impira/layoutlm-document-qa"
     doc_image_model: str = "microsoft/dit-base-finetuned-rvlcdip"
+    # fine-tuned LiLT token classifier (scripts/finetune_sroie.py). Used for vendor name / date / total when
+    # its weights exist and this flag is on; the zero-shot doc-QA model stays the fallback for every field.
+    use_finetuned_extractor: bool = True
+    finetuned_extractor_dir: Path = ROOT / "models" / "lilt-sroie"
     doc_image_classifier: bool = False  # DiT on page image; off by default for latency (text rules first)
 
     # external validation services: "mock" (master data only), "cached" (recorded fixtures), "live"
