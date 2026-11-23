@@ -45,7 +45,8 @@ flowchart LR
 
 | HF task | Model |
 |---|---|
-| `document-question-answering` | `impira/layoutlm-document-qa` (compared against `impira/layoutlm-invoices`) |
+| `token-classification` | LiLT (`SCUT-DLVCLab/lilt-roberta-en-base`, MIT) fine-tuned on SROIE: vendor name, date and total, the first tier |
+| `document-question-answering` | `impira/layoutlm-document-qa` (compared against `impira/layoutlm-invoices`): every other field, plus the fallback when the fine-tuned weights are absent |
 | `image-classification` | `microsoft/dit-base-finetuned-rvlcdip` |
 | `feature-extraction` / sentence similarity | `BAAI/bge-small-en-v1.5`, used for line matching, near-duplicates, RAG, and as GL classifier features |
 | `text-classification` | GL coding head (logistic regression on embeddings) |
@@ -60,7 +61,8 @@ LangGraph (SQLite checkpointer), LiteLLM to Anthropic (`claude-sonnet-5-5` for a
 src/invoiceiq/
   ingest/pdf.py            text layer -> words + 0-1000 boxes, page image
   classify/                doc-type: text rules + DiT
-  extract/                 layout.py (LayoutLM QA), rules.py, tables.py, cascade.py, calibration.py, normalize.py
+  extract/                 token_cls.py (fine-tuned LiLT), layout.py (LayoutLM QA), rules.py, tables.py, cascade.py,
+                           calibration.py, normalize.py
   validation/services.py   VIES / GLEIF / ECB clients, each with live / cached / mock modes (+ recorded fixtures)
   erp/                     ERPAdapter protocol, SQL-backed MockERP, ERPNextAdapter (REST)
   matching/                three_way.py, semantic.py (embeddings + Hungarian)
@@ -85,6 +87,8 @@ uv venv --python 3.12 .venv && source .venv/bin/activate
 uv pip install torch && uv pip install -e ".[ml,dev,tracing]"
 python scripts/download_data.py          # SROIE + RVL-CDIP subset + HF models (public, no account)
 python scripts/train_models.py           # GL classifier, XGBoost risk model, calibration (seeded, ~2 min)
+python scripts/finetune_sroie.py         # optional: fine-tune LiLT on SROIE (~9 min on Apple-silicon MPS)
+python evals/run_all.py --suite sroie    # writes the per-field calibration the pipeline uses for the fine-tuned tier
 python scripts/demo.py --n 40            # seed mock ERP + history, push 40 synthetic invoices through
 uvicorn invoiceiq.api.main:app           # review UI on http://127.0.0.1:8000
 ```
@@ -101,7 +105,7 @@ above (Postgres 16 + pgvector) was verified end to end.
 whenever a key is present. Keys are read from the environment only. Without a key, every LLM node runs its
 deterministic path, so the app, the tests and the evals all work offline.
 
-**Tests:** `pytest -q` runs 45 offline tests: API, agents, verifier, matching, risk, extraction plumbing, validation
+**Tests:** `pytest -q` runs 47 offline tests: API, agents, verifier, matching, risk, extraction plumbing, validation
 clients against recorded responses. `TEST_PG_URL=postgresql+psycopg://... pytest tests/test_pgvector.py` runs the
 pgvector integration test.
 
@@ -125,18 +129,27 @@ implements the same protocol and is what the tests and evals use.
 
 ## Measured results
 
-All values come from `evals/results/results.json` (run on 2026-11-23T08:50:33+00:00, offline LLM mode, laptop CPU).
+All values come from `evals/results/results.json` (last written 2026-11-23T10:18:05+00:00, offline LLM mode, Apple-silicon laptop). Component, doc-classification and RVL-CDIP rows are from commit 6d963c4; SROIE, synthetic-extraction and end-to-end rows were re-run after fine-tuning.
 
 | Area | Metric | Value | Data |
 |---|---|---|---|
-| Extraction (real) | field micro-F1, impira/layoutlm-document-qa | 0.501 | SROIE test, 347 receipts |
-| Extraction (real) | field micro-F1, impira/layoutlm-invoices | 0.580 | SROIE test, 347 receipts |
-| Calibration (real) | ECE raw → isotonic | 0.216 → 0.022 | SROIE train→test, impira/layoutlm-invoices |
-| Straight-through (real) | field coverage at ≥99% precision target (achieved precision) | 0.191 (0.9962) | threshold 0.9826 fit on train |
-| Straight-through (real) | docs with all 4 fields auto-accepted | 0.000 | SROIE test |
-| Extraction (synthetic) | field micro-F1, layout | 0.873 | 10 AP fields, n=150 |
+| Extraction (real) | exact-match micro-F1 / token-F1, baseline: impira/layoutlm-document-qa (zero-shot doc-QA) | 0.501 / 0.665 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, baseline: impira/layoutlm-invoices (zero-shot doc-QA) | 0.580 / 0.723 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, finetuned: LiLT token-cls + address merge | 0.952 / 0.962 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, ablation: LiLT token-cls, best single span (no address merge) | 0.951 / 0.962 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, cascade: LiLT -> doc-QA second opinion | 0.952 / 0.968 | SROIE test, 347 receipts |
+| Calibration (real) | ECE raw → isotonic, finetuned | 0.021 → 0.027 | fit on SROIE-train dev split, scored on test |
+| Straight-through (real) | finetuned: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | 0.610 (0.9752) / 0.112 / 0.173 | per-field thresholds from dev |
+| Calibration (real) | ECE raw → isotonic, baseline_docqa | 0.216 → 0.053 | fit on SROIE-train dev split, scored on test |
+| Straight-through (real) | baseline_docqa: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | 0.267 (0.9865) / 0.000 / 0.000 | per-field thresholds from dev |
+| Calibration (real) | ECE raw → isotonic, cascade | 0.030 → 0.030 | fit on SROIE-train dev split, scored on test |
+| Straight-through (real) | cascade: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | 0.622 (0.9745) / 0.121 / 0.190 | per-field thresholds from dev |
+| Extraction (real) | VLM tier | not_run | ANTHROPIC_API_KEY not present in the eval environment; no VLM numbers were produced |
+| Extraction (synthetic) | field micro-F1, layout | 0.875 | 10 AP fields, n=150 |
 | Extraction (synthetic) | field micro-F1, fallback | 0.943 | 10 AP fields, n=150 |
-| Extraction (synthetic) | field micro-F1, cascade | 0.985 | 10 AP fields, n=150 |
+| Extraction (synthetic) | field micro-F1, cascade | 0.988 | 10 AP fields, n=150 |
+| Extraction (synthetic) | field micro-F1, layout (doc-QA only, no fine-tuned) | 0.873 | 10 AP fields, n=150 |
+| Extraction (synthetic) | field micro-F1, cascade (doc-QA only, no fine-tuned) | 0.985 | 10 AP fields, n=150 |
 | Extraction (synthetic) | VLM tier | not run | requires ANTHROPIC_API_KEY (LLM_MODE=live); the offline fallback tier is the rule extractor |
 | Line items | table-parser F1 | 1.000 | synthetic |
 | Straight-through (synthetic) | doc rate / precision of auto-accepted | 0.820 / 0.9919 | cascade, accept threshold 0.8 |
@@ -156,27 +169,60 @@ All values come from `evals/results/results.json` (run on 2026-11-23T08:50:33+00
 | End-to-end | straight-through rate, clean invoices | 0.877 | |
 | Agents | root-cause accuracy e2e / oracle extraction | 0.9333 / 1.0 | offline deterministic (mock) - LLM nodes ran their deterministic fallbacks |
 | Agents | verifier pass rate | 1.0 | |
-| Latency | p50 / p95 per invoice (ms) | 1517.3 / 2619.2 | CPU only (Apple Silicon laptop), OMP_NUM_THREADS=1 |
-| Cost | actual / projected live USD per invoice (mean, p95) | 0.0 / 0.002683, 0.005496 | projection, see method |
+| Latency | p50 / p95 per invoice (ms) | 669.9 / 778.7 | CPU only (Apple Silicon laptop), OMP_NUM_THREADS=1 |
+| Cost | actual / projected live USD per invoice (mean, p95) | 0.0 / 0.00268, 0.005496 | projection, see method |
+
+### Fine-tuning for real documents (SROIE test, 347 receipts, same exact-match metric as the baseline)
+
+| Field | baseline doc-QA (P / R / F1, token-F1) | fine-tuned LiLT | cascade |
+|---|---|---|---|
+| company | 0.614 / 0.614 / **0.614**, 0.752 | 0.963 / 0.963 / **0.963**, 0.983 | 0.960 / 0.960 / **0.960**, 0.980 |
+| date | 0.997 / 0.997 / **0.997**, 0.997 | 0.997 / 0.994 / **0.996**, 0.994 | 0.997 / 0.997 / **0.997**, 0.997 |
+| address | 0.017 / 0.017 / **0.017**, 0.479 | 0.931 / 0.928 / **0.929**, 0.991 | 0.931 / 0.928 / **0.929**, 0.991 |
+| total | 0.692 / 0.692 / **0.692**, 0.665 | 0.940 / 0.899 / **0.919**, 0.882 | 0.922 / 0.922 / **0.922**, 0.905 |
+
+- **Training:**
+  - Model: LiLT token classification, LiLT `SCUT-DLVCLab/lilt-roberta-en-base` (MIT).
+  - Data: SROIE train split 85/15 into 533 training and 93 dev docs, seed 0.
+  - Settings: 4 epochs, lr 5e-5, batch 4.
+  - Run: Apple-silicon MPS, 9.1 min in total. Best dev exact-match F1 0.943, at epoch 3.
+  - Log: `evals/results/finetune_log.json`.
+- **Why not LayoutLMv3:** its weights are CC BY-NC-SA 4.0, and it needs page images. The public SROIE parquet carries
+  only OCR words and boxes. LiLT is a text + layout model under the MIT licence.
+- **Other datasets:** CORD and FATURA were not added. CORD labels menu items and totals, with no company, date or
+  address, so it would only help `total`. Weights live in git-ignored `models/lilt-sroie/`; recreate them with
+  `scripts/finetune_sroie.py`.
+- **Second metric:** token-F1 is reported because exact match counts a 20-token address with one OCR slip as a full
+  miss. It sits next to exact match, never in its place.
+- **Address merge:** joining every ADDRESS-tagged word across OCR lines is the "address-aware" strategy. It is worth
+  only +0.003 F1 over the best single span, because the fine-tuned model rarely splits an address.
 
 Key findings from these numbers:
 
-- **The layout tier escalates on 98% of invoices.** On synthetic invoices, LayoutLM doc-QA zero-shot is strong on IDs and dates
-  but weak on amounts (subtotal F1 0.58, VAT amount 0.44), so most invoices need at least one fallback field. The cascade
-  reaches 0.985 micro-F1, but most of that lift on amounts comes from the second tier. The next step is to fine-tune the
-  layout model on invoices so the expensive tier is the exception rather than the rule.
-- **Model choice was measured.** `impira/layoutlm-invoices` beats `impira/layoutlm-document-qa` on real SROIE receipts
-  (0.580 vs 0.501 micro-F1). Address exact-match is near zero for both, because zero-shot span QA cannot reproduce multi-line
-  addresses; this is why no SROIE document passes all four fields at the 99% precision target.
-- **Isotonic calibration cut ECE from 0.216 to 0.022 on real data** (fit on SROIE train, scored on test). At a 99% field-precision target,
-  19% of fields can be accepted untouched, with 99.6% achieved precision.
-- **The date-gap guard is what makes the embedding duplicate check usable.** Without it, 21 legitimate recurring invoices drop
-  duplicate precision to 0.588.
-- **Root-cause accuracy is 1.00 on oracle extractions and 0.93 end to end.** The gap is extraction errors propagating
-  downstream, not agent logic. These numbers come from the deterministic offline mode; live-LLM routing was not measured.
+- **Fine-tuning fixed real-document extraction.** Micro-F1 on SROIE went from 0.580 (best zero-shot doc-QA) to 0.952.
+  - Address: 0.017 → 0.929.
+  - Company: 0.614 → 0.963.
+  - Total: 0.692 → 0.919.
+  - The doc-QA second opinion in the cascade adds almost nothing (0.952), because the fine-tuned model already wins nearly every disagreement.
+- **The 99% precision target is not met on real data.** Per-field thresholds come from 93 dev documents, and every
+  one landed at the top isotonic bin. On test they accept 61% of fields at **97.5%** precision. Documents fully
+  auto-accepted rise from 0% to 11.2% (17.3% excluding address).
+  - Per-field isotonic calibration on so little data did not lower ECE (0.021 → 0.027).
+  - Certifying 99% needs a larger calibration set: cross-fitting over train folds, or production review data.
+- **The receipt-trained model transfers slightly to invoices.** Synthetic invoice cascade F1 went from 0.985 to 0.988,
+  and vendor name from 0.96 to 0.993. It feeds vendor name, date and total, keeping whichever tier is more confident
+  after calibration (`USE_FINETUNED_EXTRACTOR`).
+- **The cheap tier still escalates on most invoices.** On synthetic invoices LayoutLM doc-QA zero-shot is weak on
+  subtotal and VAT amount (F1 0.58 and 0.44), so nearly every invoice needs a fallback field. The real fix is
+  fine-tuning on invoices with those labels (DocILE or design-partner data).
+- **The date-gap guard is what makes the embedding duplicate check usable.** Without it, 21 legitimate recurring
+  invoices drop duplicate precision to 0.588.
+- **Root-cause accuracy is 1.00 on oracle extractions and 0.93 end to end.** The gap is extraction errors
+  propagating downstream, not agent logic. These numbers come from the deterministic offline mode.
+- **Latency varies between runs on a shared laptop.** End-to-end p50 was 1.5 s in the first run (under memory/swap
+  pressure) and 0.67 s in the latest run. Read these as indicative, not as a benchmark.
 
-
-Reliability curves: `evals/results/reliability_sroie.png` (real data) and `evals/results/reliability_synthetic.png`.
+Reliability curves: `evals/results/reliability_sroie.png` (zero-shot baseline), `evals/results/reliability_sroie_finetuned.png` and `evals/results/reliability_synthetic.png`.
 
 ## Limitations / what's next
 
@@ -189,6 +235,11 @@ Reliability curves: `evals/results/reliability_sroie.png` (real data) and `evals
   invoice benchmark, needs a registration token and was not used.
 - **The rule fallback knows the synthetic layouts.** Its synthetic F1 is optimistic by construction. On real,
   unseen layouts the VLM tier is the intended fallback.
+- **The 99% straight-through target is not certified on real data.** Thresholds fit on 93 dev documents achieved
+  97.5% on test. Next steps: cross-fitted calibration on train folds, and recalibration from reviewer decisions in
+  production.
+- **The fine-tuned model knows four receipt fields.** Invoice-only fields (invoice number, IBAN, VAT ID, PO number,
+  subtotal, VAT amount) still come from zero-shot doc-QA plus the fallback tier.
 - **SROIE is receipts, not invoices.** The fields there are company, date, address and total. Invoice-specific
   fields (IBAN, VAT ID, PO number) are only evaluated on synthetic invoices.
 - **No OCR engine is bundled.** Text-layer PDFs work. Scans need Tesseract/docTR, or go straight to the VLM tier.

@@ -1,6 +1,6 @@
 # InvoiceIQ - measured evaluation results
 
-Generated 2026-11-23T08:50:33+00:00 · commit `32b2068` · macOS-27.2.1-arm64-arm-64bit · LLM mode: **mock**
+Generated 2026-11-23T10:18:05+00:00 · commit `e85f434` · macOS-27.2.1-arm64-arm-64bit · LLM mode: **mock**
 
 All numbers below were produced by `python evals/run_all.py`; raw values are in `results.json`.
 
@@ -8,14 +8,23 @@ All numbers below were produced by `python evals/run_all.py`; raw values are in 
 
 | Area | Metric | Value | Data |
 |---|---|---|---|
-| Extraction (real) | field micro-F1, impira/layoutlm-document-qa | 0.501 | SROIE test, 347 receipts |
-| Extraction (real) | field micro-F1, impira/layoutlm-invoices | 0.580 | SROIE test, 347 receipts |
-| Calibration (real) | ECE raw → isotonic | 0.216 → 0.022 | SROIE train→test, impira/layoutlm-invoices |
-| Straight-through (real) | field coverage at ≥99% precision target (achieved precision) | 0.191 (0.9962) | threshold 0.9826 fit on train |
-| Straight-through (real) | docs with all 4 fields auto-accepted | 0.000 | SROIE test |
-| Extraction (synthetic) | field micro-F1, layout | 0.873 | 10 AP fields, n=150 |
+| Extraction (real) | exact-match micro-F1 / token-F1, baseline: impira/layoutlm-document-qa (zero-shot doc-QA) | 0.501 / 0.665 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, baseline: impira/layoutlm-invoices (zero-shot doc-QA) | 0.580 / 0.723 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, finetuned: LiLT token-cls + address merge | 0.952 / 0.962 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, ablation: LiLT token-cls, best single span (no address merge) | 0.951 / 0.962 | SROIE test, 347 receipts |
+| Extraction (real) | exact-match micro-F1 / token-F1, cascade: LiLT -> doc-QA second opinion | 0.952 / 0.968 | SROIE test, 347 receipts |
+| Calibration (real) | ECE raw → isotonic, finetuned | 0.021 → 0.027 | fit on SROIE-train dev split, scored on test |
+| Straight-through (real) | finetuned: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | 0.610 (0.9752) / 0.112 / 0.173 | per-field thresholds from dev |
+| Calibration (real) | ECE raw → isotonic, baseline_docqa | 0.216 → 0.053 | fit on SROIE-train dev split, scored on test |
+| Straight-through (real) | baseline_docqa: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | 0.267 (0.9865) / 0.000 / 0.000 | per-field thresholds from dev |
+| Calibration (real) | ECE raw → isotonic, cascade | 0.030 → 0.030 | fit on SROIE-train dev split, scored on test |
+| Straight-through (real) | cascade: field coverage at 99% target (achieved precision) / docs fully auto-accepted / excl. address | 0.622 (0.9745) / 0.121 / 0.190 | per-field thresholds from dev |
+| Extraction (real) | VLM tier | not_run | ANTHROPIC_API_KEY not present in the eval environment; no VLM numbers were produced |
+| Extraction (synthetic) | field micro-F1, layout | 0.875 | 10 AP fields, n=150 |
 | Extraction (synthetic) | field micro-F1, fallback | 0.943 | 10 AP fields, n=150 |
-| Extraction (synthetic) | field micro-F1, cascade | 0.985 | 10 AP fields, n=150 |
+| Extraction (synthetic) | field micro-F1, cascade | 0.988 | 10 AP fields, n=150 |
+| Extraction (synthetic) | field micro-F1, layout (doc-QA only, no fine-tuned) | 0.873 | 10 AP fields, n=150 |
+| Extraction (synthetic) | field micro-F1, cascade (doc-QA only, no fine-tuned) | 0.985 | 10 AP fields, n=150 |
 | Extraction (synthetic) | VLM tier | not run | requires ANTHROPIC_API_KEY (LLM_MODE=live); the offline fallback tier is the rule extractor |
 | Line items | table-parser F1 | 1.000 | synthetic |
 | Straight-through (synthetic) | doc rate / precision of auto-accepted | 0.820 / 0.9919 | cascade, accept threshold 0.8 |
@@ -35,8 +44,8 @@ All numbers below were produced by `python evals/run_all.py`; raw values are in 
 | End-to-end | straight-through rate, clean invoices | 0.877 | |
 | Agents | root-cause accuracy e2e / oracle extraction | 0.9333 / 1.0 | offline deterministic (mock) - LLM nodes ran their deterministic fallbacks |
 | Agents | verifier pass rate | 1.0 | |
-| Latency | p50 / p95 per invoice (ms) | 1517.3 / 2619.2 | CPU only (Apple Silicon laptop), OMP_NUM_THREADS=1 |
-| Cost | actual / projected live USD per invoice (mean, p95) | 0.0 / 0.002683, 0.005496 | projection, see method |
+| Latency | p50 / p95 per invoice (ms) | 669.9 / 778.7 | CPU only (Apple Silicon laptop), OMP_NUM_THREADS=1 |
+| Cost | actual / projected live USD per invoice (mean, p95) | 0.0 / 0.00268, 0.005496 | projection, see method |
 
 ## Not run / caveats
 

@@ -192,9 +192,9 @@
     "address",
     "total"
    ],
-   "metric": "field-level P/R/F1, normalised exact match",
-   "models": {
-    "impira/layoutlm-document-qa": {
+   "metric": "PRIMARY field-level P/R/F1 normalised exact match; SECONDARY token-level F1 (see docstring)",
+   "systems": {
+    "baseline: impira/layoutlm-document-qa (zero-shot doc-QA)": {
      "per_field": {
       "company": {
        "precision": 0.3516,
@@ -202,7 +202,8 @@
        "f1": 0.3516,
        "tp": 122,
        "fp": 225,
-       "fn": 225
+       "fn": 225,
+       "token_f1": 0.632
       },
       "date": {
        "precision": 0.9597,
@@ -210,7 +211,8 @@
        "f1": 0.9597,
        "tp": 333,
        "fp": 14,
-       "fn": 14
+       "fn": 14,
+       "token_f1": 0.9483
       },
       "address": {
        "precision": 0.0086,
@@ -218,7 +220,8 @@
        "f1": 0.0086,
        "tp": 3,
        "fp": 344,
-       "fn": 344
+       "fn": 344,
+       "token_f1": 0.4224
       },
       "total": {
        "precision": 0.683,
@@ -226,7 +229,8 @@
        "f1": 0.683,
        "tp": 237,
        "fp": 110,
-       "fn": 110
+       "fn": 110,
+       "token_f1": 0.6587
       }
      },
      "micro": {
@@ -236,9 +240,10 @@
       "tp": 695,
       "fp": 693,
       "fn": 693
-     }
+     },
+     "token_f1_mean": 0.6653
     },
-    "impira/layoutlm-invoices": {
+    "baseline: impira/layoutlm-invoices (zero-shot doc-QA)": {
      "per_field": {
       "company": {
        "precision": 0.6138,
@@ -246,7 +251,8 @@
        "f1": 0.6138,
        "tp": 213,
        "fp": 134,
-       "fn": 134
+       "fn": 134,
+       "token_f1": 0.752
       },
       "date": {
        "precision": 0.9971,
@@ -254,7 +260,8 @@
        "f1": 0.9971,
        "tp": 346,
        "fp": 1,
-       "fn": 1
+       "fn": 1,
+       "token_f1": 0.9966
       },
       "address": {
        "precision": 0.0173,
@@ -262,7 +269,8 @@
        "f1": 0.0173,
        "tp": 6,
        "fp": 341,
-       "fn": 341
+       "fn": 341,
+       "token_f1": 0.4794
       },
       "total": {
        "precision": 0.6916,
@@ -270,7 +278,8 @@
        "f1": 0.6916,
        "tp": 240,
        "fp": 107,
-       "fn": 107
+       "fn": 107,
+       "token_f1": 0.6651
       }
      },
      "micro": {
@@ -280,149 +289,606 @@
       "tp": 805,
       "fp": 583,
       "fn": 583
+     },
+     "token_f1_mean": 0.7233
+    },
+    "finetuned: LiLT token-cls + address merge": {
+     "per_field": {
+      "company": {
+       "precision": 0.9625,
+       "recall": 0.9625,
+       "f1": 0.9625,
+       "tp": 334,
+       "fp": 13,
+       "fn": 13,
+       "token_f1": 0.9825
+      },
+      "date": {
+       "precision": 0.9971,
+       "recall": 0.9942,
+       "f1": 0.9957,
+       "tp": 345,
+       "fp": 1,
+       "fn": 2,
+       "token_f1": 0.9938
+      },
+      "address": {
+       "precision": 0.9306,
+       "recall": 0.928,
+       "f1": 0.9293,
+       "tp": 322,
+       "fp": 24,
+       "fn": 25,
+       "token_f1": 0.9909
+      },
+      "total": {
+       "precision": 0.9398,
+       "recall": 0.8991,
+       "f1": 0.919,
+       "tp": 312,
+       "fp": 20,
+       "fn": 35,
+       "token_f1": 0.8818
+      }
+     },
+     "micro": {
+      "precision": 0.9577,
+      "recall": 0.946,
+      "f1": 0.9518,
+      "tp": 1313,
+      "fp": 58,
+      "fn": 75
+     },
+     "token_f1_mean": 0.9623
+    },
+    "ablation: LiLT token-cls, best single span (no address merge)": {
+     "per_field": {
+      "company": {
+       "precision": 0.9625,
+       "recall": 0.9625,
+       "f1": 0.9625,
+       "tp": 334,
+       "fp": 13,
+       "fn": 13,
+       "token_f1": 0.9825
+      },
+      "date": {
+       "precision": 0.9971,
+       "recall": 0.9942,
+       "f1": 0.9957,
+       "tp": 345,
+       "fp": 1,
+       "fn": 2,
+       "token_f1": 0.9938
+      },
+      "address": {
+       "precision": 0.9277,
+       "recall": 0.9251,
+       "f1": 0.9264,
+       "tp": 321,
+       "fp": 25,
+       "fn": 26,
+       "token_f1": 0.988
+      },
+      "total": {
+       "precision": 0.9398,
+       "recall": 0.8991,
+       "f1": 0.919,
+       "tp": 312,
+       "fp": 20,
+       "fn": 35,
+       "token_f1": 0.8818
+      }
+     },
+     "micro": {
+      "precision": 0.957,
+      "recall": 0.9452,
+      "f1": 0.9511,
+      "tp": 1312,
+      "fp": 59,
+      "fn": 76
+     },
+     "token_f1_mean": 0.9615
+    },
+    "cascade: LiLT -> doc-QA second opinion": {
+     "per_field": {
+      "company": {
+       "precision": 0.9597,
+       "recall": 0.9597,
+       "f1": 0.9597,
+       "tp": 333,
+       "fp": 14,
+       "fn": 14,
+       "token_f1": 0.9797
+      },
+      "date": {
+       "precision": 0.9971,
+       "recall": 0.9971,
+       "f1": 0.9971,
+       "tp": 346,
+       "fp": 1,
+       "fn": 1,
+       "token_f1": 0.9966
+      },
+      "address": {
+       "precision": 0.9306,
+       "recall": 0.928,
+       "f1": 0.9293,
+       "tp": 322,
+       "fp": 24,
+       "fn": 25,
+       "token_f1": 0.9909
+      },
+      "total": {
+       "precision": 0.9222,
+       "recall": 0.9222,
+       "f1": 0.9222,
+       "tp": 320,
+       "fp": 27,
+       "fn": 27,
+       "token_f1": 0.9049
+      }
+     },
+     "micro": {
+      "precision": 0.9524,
+      "recall": 0.9517,
+      "f1": 0.9521,
+      "tp": 1321,
+      "fp": 66,
+      "fn": 67
+     },
+     "token_f1_mean": 0.968,
+     "routing": {
+      "finetuned": 1114,
+      "agree": 253,
+      "docqa": 21
      }
     }
    },
-   "selected_model": "impira/layoutlm-invoices",
+   "latency_ms_per_doc": {
+    "impira/layoutlm-document-qa": {
+     "p50": 253.1,
+     "p95": 386.4
+    },
+    "impira/layoutlm-invoices": {
+     "p50": 251.8,
+     "p95": 388.8
+    },
+    "finetuned": {
+     "p50": 44.6,
+     "p95": 73.3,
+     "device": "mps"
+    }
+   },
+   "training": {
+    "base_model": "SCUT-DLVCLab/lilt-roberta-en-base",
+    "license": "MIT",
+    "device": "mps",
+    "machine": "macOS-27.2.1-arm64-arm-64bit",
+    "torch": "2.15.0",
+    "train_docs": 533,
+    "dev_docs": 93,
+    "train_windows": 539,
+    "epochs": 4,
+    "lr": 5e-05,
+    "batch": 4,
+    "seed": 0,
+    "per_epoch": [
+     {
+      "epoch": 1,
+      "train_loss": 0.3951,
+      "dev_micro_f1_exact": 0.8247,
+      "train_s": 158.3,
+      "epoch_s_incl_dev_eval": 164.6
+     },
+     {
+      "epoch": 2,
+      "train_loss": 0.0448,
+      "dev_micro_f1_exact": 0.9348,
+      "train_s": 118.4,
+      "epoch_s_incl_dev_eval": 123.6
+     },
+     {
+      "epoch": 3,
+      "train_loss": 0.0251,
+      "dev_micro_f1_exact": 0.9431,
+      "train_s": 123.7,
+      "epoch_s_incl_dev_eval": 128.7
+     },
+     {
+      "epoch": 4,
+      "train_loss": 0.0149,
+      "dev_micro_f1_exact": 0.9377,
+      "train_s": 122.6,
+      "epoch_s_incl_dev_eval": 127.5
+     }
+    ],
+    "best_epoch": 3,
+    "best_dev_micro_f1_exact": 0.9431,
+    "total_train_s": 545.5
+   },
    "calibration": {
-    "fit_on": "SROIE train (626 docs, 2503 field obs)",
-    "eval_on": "SROIE test",
-    "base_accuracy": 0.58,
-    "ece_raw": 0.216,
-    "ece_calibrated": 0.0223,
-    "reliability_raw": [
-     {
-      "bin": "0.0-0.1",
-      "n": 78,
-      "confidence": 0.0442,
-      "accuracy": 0.1154
+    "finetuned": {
+     "system": "finetuned LiLT",
+     "fit_on": "SROIE train dev split (93 docs), per-field isotonic",
+     "eval_on": "SROIE test",
+     "base_accuracy": 0.946,
+     "ece_raw": 0.0205,
+     "ece_calibrated": 0.0274,
+     "reliability_raw": [
+      {
+       "bin": "0.0-0.1",
+       "n": 17,
+       "confidence": 0.0,
+       "accuracy": 0.0
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 2,
+       "confidence": 0.4823,
+       "accuracy": 1.0
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 9,
+       "confidence": 0.5476,
+       "accuracy": 0.8889
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 13,
+       "confidence": 0.6489,
+       "accuracy": 0.6154
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 34,
+       "confidence": 0.7615,
+       "accuracy": 0.8235
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 129,
+       "confidence": 0.863,
+       "accuracy": 0.9457
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 1184,
+       "confidence": 0.9765,
+       "accuracy": 0.9671
+      }
+     ],
+     "reliability_calibrated": [
+      {
+       "bin": "0.0-0.1",
+       "n": 26,
+       "confidence": 0.0,
+       "accuracy": 0.1923
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 13,
+       "confidence": 0.3329,
+       "accuracy": 0.5385
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 135,
+       "confidence": 0.8322,
+       "accuracy": 0.9259
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 1214,
+       "confidence": 0.9833,
+       "accuracy": 0.9687
+      }
+     ],
+     "target_field_precision": 0.99,
+     "per_field_thresholds_from_dev": {
+      "company": 1.0,
+      "date": 1.0,
+      "address": 1.0,
+      "total": 1.0
      },
-     {
-      "bin": "0.1-0.2",
-      "n": 40,
-      "confidence": 0.1587,
-      "accuracy": 0.25
-     },
-     {
-      "bin": "0.2-0.3",
-      "n": 62,
-      "confidence": 0.252,
-      "accuracy": 0.1774
-     },
-     {
-      "bin": "0.3-0.4",
-      "n": 55,
-      "confidence": 0.3446,
-      "accuracy": 0.3636
-     },
-     {
-      "bin": "0.4-0.5",
-      "n": 71,
-      "confidence": 0.4738,
-      "accuracy": 0.5915
-     },
-     {
-      "bin": "0.5-0.6",
-      "n": 52,
-      "confidence": 0.5547,
-      "accuracy": 0.3846
-     },
-     {
-      "bin": "0.6-0.7",
-      "n": 64,
-      "confidence": 0.6458,
-      "accuracy": 0.4062
-     },
-     {
-      "bin": "0.7-0.8",
-      "n": 70,
-      "confidence": 0.7554,
-      "accuracy": 0.4429
-     },
-     {
-      "bin": "0.8-0.9",
-      "n": 121,
-      "confidence": 0.8484,
-      "accuracy": 0.405
-     },
-     {
-      "bin": "0.9-1.0",
-      "n": 775,
-      "confidence": 0.9857,
-      "accuracy": 0.7574
+     "straight_through": {
+      "field_coverage": 0.6102,
+      "by_field": {
+       "company": {
+        "coverage": 0.6455,
+        "precision": 0.9732
+       },
+       "date": {
+        "coverage": 0.9798,
+        "precision": 0.9971
+       },
+       "address": {
+        "coverage": 0.5245,
+        "precision": 0.9451
+       },
+       "total": {
+        "coverage": 0.2911,
+        "precision": 0.9604
+       }
+      },
+      "field_precision_at_threshold": 0.9752,
+      "doc_straight_through_rate": 0.1124,
+      "doc_straight_through_rate_excl_address": 0.1729
      }
-    ],
-    "reliability_calibrated": [
-     {
-      "bin": "0.0-0.1",
-      "n": 80,
-      "confidence": 0.076,
-      "accuracy": 0.1125
+    },
+    "baseline_docqa": {
+     "system": "baseline impira/layoutlm-invoices",
+     "fit_on": "SROIE train dev split (93 docs), per-field isotonic",
+     "eval_on": "SROIE test",
+     "base_accuracy": 0.58,
+     "ece_raw": 0.216,
+     "ece_calibrated": 0.0534,
+     "reliability_raw": [
+      {
+       "bin": "0.0-0.1",
+       "n": 78,
+       "confidence": 0.0442,
+       "accuracy": 0.1154
+      },
+      {
+       "bin": "0.1-0.2",
+       "n": 40,
+       "confidence": 0.1587,
+       "accuracy": 0.25
+      },
+      {
+       "bin": "0.2-0.3",
+       "n": 62,
+       "confidence": 0.252,
+       "accuracy": 0.1774
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 55,
+       "confidence": 0.3446,
+       "accuracy": 0.3636
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 71,
+       "confidence": 0.4738,
+       "accuracy": 0.5915
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 52,
+       "confidence": 0.5547,
+       "accuracy": 0.3846
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 64,
+       "confidence": 0.6458,
+       "accuracy": 0.4062
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 70,
+       "confidence": 0.7554,
+       "accuracy": 0.4429
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 121,
+       "confidence": 0.8484,
+       "accuracy": 0.405
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 775,
+       "confidence": 0.9857,
+       "accuracy": 0.7574
+      }
+     ],
+     "reliability_calibrated": [
+      {
+       "bin": "0.0-0.1",
+       "n": 354,
+       "confidence": 0.0,
+       "accuracy": 0.0339
+      },
+      {
+       "bin": "0.1-0.2",
+       "n": 51,
+       "confidence": 0.1538,
+       "accuracy": 0.2745
+      },
+      {
+       "bin": "0.2-0.3",
+       "n": 62,
+       "confidence": 0.25,
+       "accuracy": 0.3871
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 5,
+       "confidence": 0.3333,
+       "accuracy": 0.4
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 4,
+       "confidence": 0.4466,
+       "accuracy": 0.75
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 2,
+       "confidence": 0.5618,
+       "accuracy": 0.5
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 11,
+       "confidence": 0.6671,
+       "accuracy": 0.9091
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 459,
+       "confidence": 0.7533,
+       "accuracy": 0.6841
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 22,
+       "confidence": 0.8503,
+       "accuracy": 0.9091
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 418,
+       "confidence": 0.9931,
+       "accuracy": 0.9689
+      }
+     ],
+     "target_field_precision": 0.99,
+     "per_field_thresholds_from_dev": {
+      "company": 1.0,
+      "date": 1.0,
+      "address": null,
+      "total": null
      },
-     {
-      "bin": "0.1-0.2",
-      "n": 13,
-      "confidence": 0.1765,
-      "accuracy": 0.2308
-     },
-     {
-      "bin": "0.2-0.3",
-      "n": 154,
-      "confidence": 0.2649,
-      "accuracy": 0.2662
-     },
-     {
-      "bin": "0.3-0.4",
-      "n": 1,
-      "confidence": 0.3089,
-      "accuracy": 1.0
-     },
-     {
-      "bin": "0.4-0.5",
-      "n": 488,
-      "confidence": 0.4189,
-      "accuracy": 0.4385
-     },
-     {
-      "bin": "0.5-0.6",
-      "n": 143,
-      "confidence": 0.5579,
-      "accuracy": 0.5245
-     },
-     {
-      "bin": "0.6-0.7",
-      "n": 55,
-      "confidence": 0.6752,
-      "accuracy": 0.6
-     },
-     {
-      "bin": "0.7-0.8",
-      "n": 60,
-      "confidence": 0.7176,
-      "accuracy": 0.7833
-     },
-     {
-      "bin": "0.8-0.9",
-      "n": 47,
-      "confidence": 0.8571,
-      "accuracy": 0.8723
-     },
-     {
-      "bin": "0.9-1.0",
-      "n": 347,
-      "confidence": 0.9732,
-      "accuracy": 0.9827
+     "straight_through": {
+      "field_coverage": 0.2673,
+      "by_field": {
+       "company": {
+        "coverage": 0.1066,
+        "precision": 0.8919
+       },
+       "date": {
+        "coverage": 0.9625,
+        "precision": 0.997
+       },
+       "address": {
+        "coverage": 0.0,
+        "precision": null
+       },
+       "total": {
+        "coverage": 0.0,
+        "precision": null
+       }
+      },
+      "field_precision_at_threshold": 0.9865,
+      "doc_straight_through_rate": 0.0,
+      "doc_straight_through_rate_excl_address": 0.0
      }
-    ],
-    "target_field_precision": 0.99,
-    "straight_through": {
-     "threshold": 0.9826,
-     "field_coverage": 0.1909,
-     "field_precision_at_threshold": 0.9962,
-     "doc_straight_through_rate": 0.0
+    },
+    "cascade": {
+     "system": "cascade (already-calibrated confidences, per-field thresholds from dev)",
+     "fit_on": "SROIE train dev split (93 docs), per-field isotonic",
+     "eval_on": "SROIE test",
+     "base_accuracy": 0.9517,
+     "ece_raw": 0.0298,
+     "ece_calibrated": 0.0298,
+     "reliability_raw": [
+      {
+       "bin": "0.0-0.1",
+       "n": 10,
+       "confidence": 0.0,
+       "accuracy": 0.5
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 1,
+       "confidence": 0.5282,
+       "accuracy": 1.0
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 25,
+       "confidence": 0.7367,
+       "accuracy": 0.48
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 124,
+       "confidence": 0.8326,
+       "accuracy": 0.9194
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 1228,
+       "confidence": 0.9835,
+       "accuracy": 0.9682
+      }
+     ],
+     "reliability_calibrated": [
+      {
+       "bin": "0.0-0.1",
+       "n": 10,
+       "confidence": 0.0,
+       "accuracy": 0.5
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 1,
+       "confidence": 0.5282,
+       "accuracy": 1.0
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 25,
+       "confidence": 0.7367,
+       "accuracy": 0.48
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 124,
+       "confidence": 0.8326,
+       "accuracy": 0.9194
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 1228,
+       "confidence": 0.9835,
+       "accuracy": 0.9682
+      }
+     ],
+     "target_field_precision": 0.99,
+     "per_field_thresholds_from_dev": {
+      "company": 1.0,
+      "date": 1.0,
+      "address": 1.0,
+      "total": 1.0
+     },
+     "straight_through": {
+      "field_coverage": 0.6218,
+      "by_field": {
+       "company": {
+        "coverage": 0.6715,
+        "precision": 0.97
+       },
+       "date": {
+        "coverage": 1.0,
+        "precision": 0.9971
+       },
+       "address": {
+        "coverage": 0.5245,
+        "precision": 0.9451
+       },
+       "total": {
+        "coverage": 0.2911,
+        "precision": 0.9604
+       }
+      },
+      "field_precision_at_threshold": 0.9745,
+      "doc_straight_through_rate": 0.121,
+      "doc_straight_through_rate_excl_address": 0.1902
+     }
     }
    },
-   "runtime_s": 915.6,
+   "vlm": {
+    "status": "not_run",
+    "reason": "ANTHROPIC_API_KEY not present in the eval environment; no VLM numbers were produced"
+   },
+   "runtime_s": 256.2,
    "status": "measured"
   },
   "synthetic_extraction": {
@@ -430,24 +896,24 @@
    "variants": {
     "layout": {
      "micro": {
-      "precision": 0.9034,
-      "recall": 0.8453,
-      "f1": 0.8734,
-      "tp": 1262,
-      "fp": 135,
-      "fn": 231
+      "precision": 0.9055,
+      "recall": 0.8473,
+      "f1": 0.8754,
+      "tp": 1265,
+      "fp": 132,
+      "fn": 228
      },
      "per_field": {
       "invoice_number": 0.98,
       "invoice_date": 1.0,
-      "vendor_name": 0.96,
+      "vendor_name": 0.9933,
       "vendor_vat_id": 0.9556,
       "iban": 1.0,
       "po_number": 0.7867,
       "currency": 1.0,
       "subtotal": 0.5763,
       "tax_amount": 0.4356,
-      "total": 0.8933
+      "total": 0.88
      }
     },
     "fallback": {
@@ -474,6 +940,50 @@
     },
     "cascade": {
      "micro": {
+      "precision": 0.986,
+      "recall": 0.9906,
+      "f1": 0.9883,
+      "tp": 1479,
+      "fp": 21,
+      "fn": 14
+     },
+     "per_field": {
+      "invoice_number": 0.9933,
+      "invoice_date": 1.0,
+      "vendor_name": 0.9933,
+      "vendor_vat_id": 0.9761,
+      "iban": 1.0,
+      "po_number": 1.0,
+      "currency": 1.0,
+      "subtotal": 0.9333,
+      "tax_amount": 1.0,
+      "total": 0.9867
+     }
+    },
+    "layout (doc-QA only, no fine-tuned)": {
+     "micro": {
+      "precision": 0.9034,
+      "recall": 0.8453,
+      "f1": 0.8734,
+      "tp": 1262,
+      "fp": 135,
+      "fn": 231
+     },
+     "per_field": {
+      "invoice_number": 0.98,
+      "invoice_date": 1.0,
+      "vendor_name": 0.96,
+      "vendor_vat_id": 0.9556,
+      "iban": 1.0,
+      "po_number": 0.7867,
+      "currency": 1.0,
+      "subtotal": 0.5763,
+      "tax_amount": 0.4356,
+      "total": 0.8933
+     }
+    },
+    "cascade (doc-QA only, no fine-tuned)": {
+     "micro": {
       "precision": 0.9827,
       "recall": 0.9873,
       "f1": 0.985,
@@ -495,7 +1005,8 @@
      }
     }
    },
-   "fallback_invoked_share": 1.0,
+   "finetuned_token_classifier_in_layout_tier": true,
+   "fallback_invoked_share": 0.9933,
    "line_items_table_parser": {
     "precision": 1.0,
     "recall": 1.0,
@@ -506,12 +1017,12 @@
    },
    "latency_ms": {
     "layout": {
-     "p50": 1296.7,
-     "p95": 1789.4
+     "p50": 589.0,
+     "p95": 714.2
     },
     "cascade": {
-     "p50": 1374.7,
-     "p95": 1758.6
+     "p50": 590.8,
+     "p95": 702.5
     }
    },
    "vlm": {
@@ -520,8 +1031,8 @@
    },
    "calibration_layout_fields": {
     "fit_on": "synthetic seed 202",
-    "ece_raw": 0.1555,
-    "ece_calibrated": 0.0609,
+    "ece_raw": 0.1522,
+    "ece_calibrated": 0.0599,
     "reliability_calibrated": [
      {
       "bin": "0.0-0.1",
@@ -537,29 +1048,29 @@
      },
      {
       "bin": "0.5-0.6",
-      "n": 281,
+      "n": 270,
       "confidence": 0.5391,
-      "accuracy": 0.7829
+      "accuracy": 0.7852
      },
      {
       "bin": "0.8-0.9",
-      "n": 174,
-      "confidence": 0.8704,
-      "accuracy": 0.8218
+      "n": 163,
+      "confidence": 0.8686,
+      "accuracy": 0.8221
      },
      {
       "bin": "0.9-1.0",
-      "n": 910,
-      "confidence": 0.9932,
-      "accuracy": 0.9879
+      "n": 932,
+      "confidence": 0.9927,
+      "accuracy": 0.9861
      }
     ],
     "reliability_raw": [
      {
       "bin": "0.0-0.1",
-      "n": 176,
+      "n": 174,
       "confidence": 0.018,
-      "accuracy": 0.7216
+      "accuracy": 0.7184
      },
      {
       "bin": "0.1-0.2",
@@ -569,56 +1080,56 @@
      },
      {
       "bin": "0.2-0.3",
-      "n": 29,
-      "confidence": 0.252,
-      "accuracy": 0.6897
+      "n": 26,
+      "confidence": 0.2505,
+      "accuracy": 0.6923
      },
      {
       "bin": "0.3-0.4",
-      "n": 34,
-      "confidence": 0.3545,
-      "accuracy": 0.5294
+      "n": 29,
+      "confidence": 0.3536,
+      "accuracy": 0.5172
      },
      {
       "bin": "0.4-0.5",
-      "n": 139,
-      "confidence": 0.4904,
-      "accuracy": 0.1655
+      "n": 138,
+      "confidence": 0.4903,
+      "accuracy": 0.1594
      },
      {
       "bin": "0.5-0.6",
-      "n": 32,
-      "confidence": 0.5499,
-      "accuracy": 0.625
+      "n": 31,
+      "confidence": 0.5508,
+      "accuracy": 0.6452
      },
      {
       "bin": "0.6-0.7",
-      "n": 19,
-      "confidence": 0.6566,
-      "accuracy": 0.8947
+      "n": 15,
+      "confidence": 0.6521,
+      "accuracy": 0.9333
      },
      {
       "bin": "0.7-0.8",
       "n": 27,
-      "confidence": 0.7504,
-      "accuracy": 0.8519
+      "confidence": 0.7545,
+      "accuracy": 0.8148
      },
      {
       "bin": "0.8-0.9",
-      "n": 61,
-      "confidence": 0.8546,
-      "accuracy": 0.8361
+      "n": 64,
+      "confidence": 0.8538,
+      "accuracy": 0.8281
      },
      {
       "bin": "0.9-1.0",
-      "n": 946,
-      "confidence": 0.993,
-      "accuracy": 0.9841
+      "n": 959,
+      "confidence": 0.9923,
+      "accuracy": 0.9844
      }
     ],
-    "base_accuracy": 0.8413,
+    "base_accuracy": 0.8433,
     "threshold_for_99pct_field_precision_in_sample_diagnostic": 0.9671,
-    "layout_only_field_coverage_at_99": 0.5133
+    "layout_only_field_coverage_at_99": 0.5227
    },
    "straight_through": {
     "doc_rate": 0.82,
@@ -626,7 +1137,7 @@
     "definition": "doc auto-accepted when every critical field (invoice no, date, total, IBAN, PO, VAT ID) is above the accept threshold after the cascade; precision = all those fields correct",
     "accept_threshold": 0.8
    },
-   "runtime_s": 425.3,
+   "runtime_s": 346.8,
    "status": "measured"
   },
   "doc_classification": {
@@ -708,44 +1219,44 @@
     }
    },
    "latency_ms_per_invoice": {
-    "p50": 1517.3,
-    "p95": 2619.2,
-    "max": 3324.0,
+    "p50": 669.9,
+    "p95": 778.7,
+    "max": 870.2,
     "stage_p95": {
-     "ingest": 24.7,
-     "classify": 0.6,
-     "extract": 2439.3,
+     "ingest": 8.7,
+     "classify": 0.2,
+     "extract": 687.6,
      "validate": 0.0,
-     "match": 42.1,
-     "gl": 56.7,
-     "risk": 119.6,
+     "match": 15.3,
+     "gl": 22.1,
+     "risk": 44.8,
      "gate": 0.0,
-     "agents": 29.6,
-     "erp": 2.5
+     "agents": 11.9,
+     "erp": 1.2
     },
     "hardware": "CPU only (Apple Silicon laptop), OMP_NUM_THREADS=1"
    },
    "cost_per_invoice": {
     "actual_usd": 0.0,
-    "projected_live_usd_mean": 0.002683,
+    "projected_live_usd_mean": 0.00268,
     "projected_live_usd_p95": 0.005496,
     "projection_method": "offline ledger: tokens estimated as prompt chars/4 (+1600 per page image), output = JSON chars/4; priced at claude-sonnet-5-5 $2/$10 and claude-haiku-5-5 $0.10/$0.50 per MTok",
     "share_invoices_hitting_fallback_tier": 0.984,
     "share_invoices_running_agents": 0.544
    },
-   "runtime_s": 445.1,
+   "runtime_s": 187.4,
    "status": "measured"
   }
  },
  "meta": {
-  "generated_at": "2026-11-23T08:50:33+00:00",
+  "generated_at": "2026-11-23T10:18:05+00:00",
   "env": {
    "python": "3.12.13",
    "platform": "macOS-27.2.1-arm64-arm-64bit",
    "machine": "arm64",
    "torch": "2.15.0",
    "torch_threads": 1,
-   "git_commit": "32b2068"
+   "git_commit": "e85f434"
   },
   "llm_mode": "mock",
   "embeddings": "BAAI/bge-small-en-v1.5",

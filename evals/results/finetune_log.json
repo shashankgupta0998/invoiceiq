@@ -1,0 +1,47 @@
+{
+ "base_model": "SCUT-DLVCLab/lilt-roberta-en-base",
+ "license": "MIT",
+ "device": "mps",
+ "machine": "macOS-27.2.1-arm64-arm-64bit",
+ "torch": "2.15.0",
+ "train_docs": 533,
+ "dev_docs": 93,
+ "train_windows": 539,
+ "epochs": 4,
+ "lr": 5e-05,
+ "batch": 4,
+ "seed": 0,
+ "per_epoch": [
+  {
+   "epoch": 1,
+   "train_loss": 0.3951,
+   "dev_micro_f1_exact": 0.8247,
+   "train_s": 158.3,
+   "epoch_s_incl_dev_eval": 164.6
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.0448,
+   "dev_micro_f1_exact": 0.9348,
+   "train_s": 118.4,
+   "epoch_s_incl_dev_eval": 123.6
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.0251,
+   "dev_micro_f1_exact": 0.9431,
+   "train_s": 123.7,
+   "epoch_s_incl_dev_eval": 128.7
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.0149,
+   "dev_micro_f1_exact": 0.9377,
+   "train_s": 122.6,
+   "epoch_s_incl_dev_eval": 127.5
+  }
+ ],
+ "best_epoch": 3,
+ "best_dev_micro_f1_exact": 0.9431,
+ "total_train_s": 545.5
+}
